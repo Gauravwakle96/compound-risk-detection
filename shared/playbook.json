@@ -1,0 +1,129 @@
+{
+  "label": "Illustrative playbook — not a certified safety procedure",
+  "rules": [
+    {
+      "id": "vibration_maintenance_ambient",
+      "match_all": [
+        "vibration",
+        "maintenance_overdue",
+        "ambient_temperature"
+      ],
+      "title": "Elevated vibration, overdue maintenance, and high ambient heat",
+      "steps": [
+        "Perform a visual and acoustic inspection of the affected machine bearings, mounts, and couplings from a safe observation distance.",
+        "Verify the overdue maintenance work order status and review the latest lubrication and alignment inspection records.",
+        "Confirm local ambient temperature with a calibrated handheld thermometer and inspect nearby cooling intakes for obstruction."
+      ],
+      "basis": "Co-occurring mechanical vibration, deferred maintenance, and elevated ambient temperature may indicate thermal or mechanical stress that warrants inspection."
+    },
+    {
+      "id": "vibration_maintenance",
+      "match_all": [
+        "vibration",
+        "maintenance_overdue"
+      ],
+      "title": "Elevated vibration alongside overdue maintenance",
+      "steps": [
+        "Perform a visual and acoustic inspection of the affected machine bearings, mounts, and couplings from a safe observation distance.",
+        "Verify the overdue maintenance work order status and review the latest lubrication and alignment inspection records.",
+        "Check sensor mounting integrity to confirm the vibration reading is not an attachment artifact."
+      ],
+      "basis": "Abnormal vibration co-occurring with overdue scheduled maintenance warrants inspection for wear, imbalance, or sensor drift."
+    },
+    {
+      "id": "ambient_gas",
+      "match_all": [
+        "ambient_temperature",
+        "gas_concentration"
+      ],
+      "title": "Elevated ambient temperature with raised gas concentration",
+      "steps": [
+        "Verify gas concentration readings using a portable calibrated gas detector before entering the zone.",
+        "Inspect the zone perimeter and ventilation louvers visually from outside the immediate area.",
+        "Confirm personnel headcount and verify whether authorized work is occurring in the zone."
+      ],
+      "basis": "Elevated ambient temperature and increased gas concentration co-occurring in the same zone may indicate impaired dispersion or containment and warrant inspection."
+    },
+    {
+      "id": "pressure_operating_maintenance",
+      "match_all": [
+        "pressure",
+        "operating_during_maintenance"
+      ],
+      "title": "Abnormal pressure while operating during maintenance",
+      "steps": [
+        "Confirm maintenance permit status and verify with the area lead whether testing or active work is authorized.",
+        "Inspect pressure gauges and relief-line indicators visually to corroborate the reported sensor reading.",
+        "Verify that zone access controls and safety signage match the active maintenance log."
+      ],
+      "basis": "Pressure anomalies co-occurring with operation during a maintenance window warrant prompt verification of permit scope and equipment state."
+    },
+    {
+      "id": "gas_ventilation",
+      "match_all": [
+        "gas_concentration",
+        "ventilation_ok"
+      ],
+      "title": "Elevated gas concentration with ventilation fault flag",
+      "steps": [
+        "Verify airflow indicators and local ventilation status panels visually from a safe vantage point.",
+        "Corroborate zone gas levels with a calibrated portable monitor prior to any zone entry.",
+        "Confirm all personnel in the zone are accounted for and aware of the ventilation status."
+      ],
+      "basis": "Raised gas concentration co-occurring with an abnormal ventilation flag warrants prompt air-quality verification and zone check."
+    },
+    {
+      "id": "machine_temp_motor_current",
+      "match_all": [
+        "machine_temperature",
+        "motor_current"
+      ],
+      "title": "Elevated machine temperature and abnormal motor current",
+      "steps": [
+        "Verify surface temperature near motor housing and drive components using a non-contact IR thermometer.",
+        "Inspect drive belts, cooling fins, and air filters visually for debris or blockage.",
+        "Review recent load logs to confirm whether current demand aligns with scheduled production."
+      ],
+      "basis": "Co-occurring motor current and machine temperature anomalies may indicate mechanical drag or cooling degradation and warrant inspection."
+    },
+    {
+      "id": "restricted_operating_maintenance",
+      "match_all": [
+        "restricted_area_entry",
+        "operating_during_maintenance"
+      ],
+      "title": "Restricted area entry during maintenance operation",
+      "steps": [
+        "Contact the zone supervisor to verify personnel authorization and confirm badge-access logs.",
+        "Verify maintenance permit boundaries and confirm that safety barriers and signage are intact.",
+        "Document the overlap in the shift inspection log for supervisor review."
+      ],
+      "basis": "Restricted area entry co-occurring with operation during maintenance warrants prompt personnel and permit verification."
+    },
+    {
+      "id": "vibration_operating_maintenance",
+      "match_all": [
+        "vibration",
+        "operating_during_maintenance"
+      ],
+      "title": "Elevated vibration while operating during maintenance",
+      "steps": [
+        "Confirm with the area lead whether the machine is authorised to run under the current maintenance permit.",
+        "Perform a visual and acoustic inspection of bearings, mounts, and guards from a safe observation distance.",
+        "Check sensor mounting integrity to confirm the vibration reading is not an attachment artifact."
+      ],
+      "basis": "Abnormal vibration co-occurring with operation during a maintenance window warrants verification of permit scope and equipment condition."
+    },
+    {
+      "id": "generic",
+      "match_all": [],
+      "title": "General compound-signal inspection",
+      "steps": [
+        "Review the evidence timeline and verify each abnormal sensor reading against local indicators.",
+        "Check feed quality and staleness limits before escalating, and record observations in the alert notes.",
+        "Confirm personnel safety in the affected zone and notify the shift supervisor for follow-up."
+      ],
+      "basis": "Multiple abnormal signals co-occurred within the active window and warrant supervisor verification."
+    }
+  ]
+}

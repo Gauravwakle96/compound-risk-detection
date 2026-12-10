@@ -1,0 +1,187 @@
+{
+  "alert_id": "alt_3f9a1c2e",
+  "zone_id": "ZONE_A",
+  "status": "active",
+  "risk_score": 100,
+  "risk_level": "critical",
+  "confidence_score": 100,
+  "compound_active": true,
+  "categories": [
+    "equipment",
+    "activity",
+    "environmental"
+  ],
+  "created_asof": "2026-12-10T09:01:30.000Z",
+  "updated_asof": "2026-12-10T09:03:00.000Z",
+  "explanation": {
+    "text": "Abnormal vibration (equipment), overdue maintenance (activity) and elevated ambient temperature (environmental) co-occurred in ZONE_A within 30 min. Co-occurrence warrants inspection; it does not establish a cause.",
+    "parts": [
+      {
+        "category": "equipment",
+        "signal_type": "vibration",
+        "machine_id": "MCH_A01",
+        "phrase": "Abnormal vibration (equipment)"
+      },
+      {
+        "category": "activity",
+        "signal_type": "maintenance_overdue",
+        "machine_id": "MCH_A01",
+        "phrase": "overdue maintenance (activity)"
+      },
+      {
+        "category": "environmental",
+        "signal_type": "ambient_temperature",
+        "machine_id": "MCH_A01",
+        "phrase": "elevated ambient temperature (environmental)"
+      }
+    ],
+    "limits": []
+  },
+  "evidence": [
+    {
+      "event_id": "evt_20a00001",
+      "category": "equipment",
+      "signal_type": "vibration",
+      "machine_id": "MCH_A01",
+      "value": 9.2,
+      "unit": "mm/s",
+      "baseline_min": 2,
+      "baseline_max": 5,
+      "timestamp": "2026-12-10T09:00:00.000Z",
+      "reading_state": "anomaly",
+      "z_score": 15.38,
+      "contribution": 30,
+      "peak_contribution": 30,
+      "state": "active",
+      "is_late": false,
+      "data_quality": "good"
+    },
+    {
+      "event_id": "evt_20a00002",
+      "category": "activity",
+      "signal_type": "maintenance_overdue",
+      "machine_id": "MCH_A01",
+      "value": 1,
+      "unit": "flag",
+      "baseline_min": 0,
+      "baseline_max": 0,
+      "timestamp": "2026-12-10T09:01:30.000Z",
+      "reading_state": "anomaly",
+      "z_score": null,
+      "contribution": 25,
+      "peak_contribution": 25,
+      "state": "active",
+      "is_late": false,
+      "data_quality": "good"
+    },
+    {
+      "event_id": "evt_20a00003",
+      "category": "environmental",
+      "signal_type": "ambient_temperature",
+      "machine_id": "MCH_A01",
+      "value": 88,
+      "unit": "°C",
+      "baseline_min": 20,
+      "baseline_max": 40,
+      "timestamp": "2026-12-10T09:03:00.000Z",
+      "reading_state": "anomaly",
+      "z_score": 19.56,
+      "contribution": 30,
+      "peak_contribution": 30,
+      "state": "active",
+      "is_late": false,
+      "data_quality": "good"
+    }
+  ],
+  "confidence_factors": [
+    {
+      "category": "equipment",
+      "status": "ok",
+      "penalty": 0,
+      "reasons": [],
+      "detail": "Latest event 180s ago (within 600s threshold)"
+    },
+    {
+      "category": "activity",
+      "status": "ok",
+      "penalty": 0,
+      "reasons": [],
+      "detail": "Latest event 90s ago (within 600s threshold)"
+    },
+    {
+      "category": "environmental",
+      "status": "ok",
+      "penalty": 0,
+      "reasons": [],
+      "detail": "Latest event 0s ago (within 600s threshold)"
+    }
+  ],
+  "recommendations": {
+    "label": "Illustrative playbook — not a certified safety procedure",
+    "matched_rules": [
+      {
+        "id": "vibration_maintenance_ambient",
+        "title": "Elevated vibration, overdue maintenance, and high ambient heat",
+        "basis": "Co-occurring mechanical vibration, deferred maintenance, and elevated ambient temperature may indicate thermal or mechanical stress that warrants inspection."
+      },
+      {
+        "id": "vibration_maintenance",
+        "title": "Elevated vibration alongside overdue maintenance",
+        "basis": "Abnormal vibration co-occurring with overdue scheduled maintenance warrants inspection for wear, imbalance, or sensor drift."
+      }
+    ],
+    "steps": [
+      "Perform a visual and acoustic inspection of the affected machine bearings, mounts, and couplings from a safe observation distance.",
+      "Verify the overdue maintenance work order status and review the latest lubrication and alignment inspection records.",
+      "Confirm local ambient temperature with a calibrated handheld thermometer and inspect nearby cooling intakes for obstruction.",
+      "Check sensor mounting integrity to confirm the vibration reading is not an attachment artifact."
+    ]
+  },
+  "history": [
+    {
+      "action": "created",
+      "at_asof": "2026-12-10T09:01:30.000Z",
+      "previous": null,
+      "new": {
+        "status": "active",
+        "risk_score": 70,
+        "risk_level": "high",
+        "confidence_score": 75,
+        "compound_active": true,
+        "categories": [
+          "equipment",
+          "activity"
+        ]
+      },
+      "note": null
+    },
+    {
+      "action": "score_updated",
+      "at_asof": "2026-12-10T09:03:00.000Z",
+      "previous": {
+        "status": "active",
+        "risk_score": 70,
+        "risk_level": "high",
+        "confidence_score": 75,
+        "compound_active": true,
+        "categories": [
+          "equipment",
+          "activity"
+        ]
+      },
+      "new": {
+        "status": "active",
+        "risk_score": 100,
+        "risk_level": "critical",
+        "confidence_score": 100,
+        "compound_active": true,
+        "categories": [
+          "equipment",
+          "activity",
+          "environmental"
+        ]
+      },
+      "note": null
+    }
+  ]
+}

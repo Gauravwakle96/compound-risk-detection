@@ -1,0 +1,198 @@
+{
+  "as_of": "2026-12-10T09:04:00.000Z",
+  "simulated": true,
+  "config": {
+    "window_minutes": 30
+  },
+  "zones": [
+    {
+      "zone_id": "ZONE_A",
+      "name": "Heavy machinery",
+      "compound_active": false,
+      "risk_score": 30,
+      "risk_level": "low",
+      "confidence_score": 50,
+      "conditions": [
+        {
+          "event_id": "evt_10a00001",
+          "zone_id": "ZONE_A",
+          "machine_id": "MCH_A01",
+          "category": "equipment",
+          "signal_type": "vibration",
+          "value": 9.2,
+          "unit": "mm/s",
+          "baseline_min": 2,
+          "baseline_max": 5,
+          "timestamp": "2026-12-10T09:00:00.000Z",
+          "z_score": 15.38,
+          "severity": 1.0,
+          "contribution": 30
+        }
+      ],
+      "watch": [],
+      "feeds": {
+        "equipment": {
+          "status": "ok",
+          "reasons": [],
+          "age_s": 240,
+          "last_event_at": "2026-12-10T09:00:00.000Z"
+        },
+        "activity": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        },
+        "environmental": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        }
+      }
+    },
+    {
+      "zone_id": "ZONE_B",
+      "name": "Chemical processing",
+      "compound_active": false,
+      "risk_score": 25,
+      "risk_level": "low",
+      "confidence_score": 50,
+      "conditions": [
+        {
+          "event_id": "evt_10b00002",
+          "zone_id": "ZONE_B",
+          "machine_id": "MCH_B01",
+          "category": "activity",
+          "signal_type": "maintenance_overdue",
+          "value": 1,
+          "unit": "flag",
+          "baseline_min": 0,
+          "baseline_max": 0,
+          "timestamp": "2026-12-10T09:02:00.000Z",
+          "z_score": null,
+          "severity": 1.0,
+          "contribution": 25
+        }
+      ],
+      "watch": [],
+      "feeds": {
+        "equipment": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        },
+        "activity": {
+          "status": "ok",
+          "reasons": [],
+          "age_s": 120,
+          "last_event_at": "2026-12-10T09:02:00.000Z"
+        },
+        "environmental": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        }
+      }
+    },
+    {
+      "zone_id": "ZONE_C",
+      "name": "Packaging & assembly",
+      "compound_active": false,
+      "risk_score": 30,
+      "risk_level": "low",
+      "confidence_score": 50,
+      "conditions": [
+        {
+          "event_id": "evt_10c00003",
+          "zone_id": "ZONE_C",
+          "machine_id": "MCH_C01",
+          "category": "environmental",
+          "signal_type": "ambient_temperature",
+          "value": 72,
+          "unit": "°C",
+          "baseline_min": 20,
+          "baseline_max": 40,
+          "timestamp": "2026-12-10T09:04:00.000Z",
+          "z_score": 14.16,
+          "severity": 1.0,
+          "contribution": 30
+        }
+      ],
+      "watch": [],
+      "feeds": {
+        "equipment": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        },
+        "activity": {
+          "status": "missing",
+          "reasons": ["missing"],
+          "age_s": null,
+          "last_event_at": null
+        },
+        "environmental": {
+          "status": "ok",
+          "reasons": [],
+          "age_s": 0,
+          "last_event_at": "2026-12-10T09:04:00.000Z"
+        }
+      }
+    }
+  ],
+  "alerts": [],
+  "recent_events": [
+    {
+      "event_id": "evt_10c00003",
+      "timestamp": "2026-12-10T09:04:00.000Z",
+      "zone_id": "ZONE_C",
+      "machine_id": "MCH_C01",
+      "category": "environmental",
+      "signal_type": "ambient_temperature",
+      "value": 72,
+      "unit": "°C",
+      "data_quality": "good",
+      "reading_state": "anomaly",
+      "z_score": 14.16,
+      "is_late": false
+    },
+    {
+      "event_id": "evt_10b00002",
+      "timestamp": "2026-12-10T09:02:00.000Z",
+      "zone_id": "ZONE_B",
+      "machine_id": "MCH_B01",
+      "category": "activity",
+      "signal_type": "maintenance_overdue",
+      "value": 1,
+      "unit": "flag",
+      "data_quality": "good",
+      "reading_state": "anomaly",
+      "z_score": null,
+      "is_late": false
+    },
+    {
+      "event_id": "evt_10a00001",
+      "timestamp": "2026-12-10T09:00:00.000Z",
+      "zone_id": "ZONE_A",
+      "machine_id": "MCH_A01",
+      "category": "equipment",
+      "signal_type": "vibration",
+      "value": 9.2,
+      "unit": "mm/s",
+      "data_quality": "good",
+      "reading_state": "anomaly",
+      "z_score": 15.38,
+      "is_late": false
+    }
+  ],
+  "ingest": {
+    "accepted": 3,
+    "duplicate": 0,
+    "late": 0,
+    "invalid": 0
+  }
+}
