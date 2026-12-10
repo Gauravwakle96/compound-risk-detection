@@ -1,0 +1,188 @@
+[
+    {
+        "name": "separate_zones",
+        "title": "1 · Separate zones",
+        "description": "Three abnormal signals in three different zones. Expect no compound alert.",
+        "steps": [
+            {
+                "t": 0,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "vibration",
+                "value": 9.2
+            },
+            {
+                "t": 120,
+                "zone_id": "ZONE_B",
+                "machine_id": "MCH_B01",
+                "signal_type": "maintenance_overdue",
+                "value": 1
+            },
+            {
+                "t": 240,
+                "zone_id": "ZONE_C",
+                "machine_id": "MCH_C01",
+                "signal_type": "ambient_temperature",
+                "value": 72
+            }
+        ]
+    },
+    {
+        "name": "combined_zone",
+        "title": "2 · Combined zone",
+        "description": "The same three signal types, all in ZONE_A within the window. Expect one critical compound alert.",
+        "steps": [
+            {
+                "t": 0,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "vibration",
+                "value": 9.2
+            },
+            {
+                "t": 90,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "maintenance_overdue",
+                "value": 1
+            },
+            {
+                "t": 180,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "ambient_temperature",
+                "value": 88
+            }
+        ]
+    },
+    {
+        "name": "condition_resolved",
+        "title": "3 · Condition resolved",
+        "description": "Scenario 2, then the temperature returns to normal. The same alert is reassessed.",
+        "steps": [
+            {
+                "t": 0,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "vibration",
+                "value": 9.2
+            },
+            {
+                "t": 90,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "maintenance_overdue",
+                "value": 1
+            },
+            {
+                "t": 180,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "ambient_temperature",
+                "value": 88
+            },
+            {
+                "t": 480,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "ambient_temperature",
+                "value": 38
+            }
+        ]
+    },
+    {
+        "name": "benign_activity",
+        "title": "4 · Benign high activity",
+        "description": "Busy but safe: high worker count and load, nothing dangerous. Expect no alert.",
+        "steps": [
+            {
+                "t": 0,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "motor_current",
+                "value": 28
+            },
+            {
+                "t": 60,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "worker_count",
+                "value": 24
+            },
+            {
+                "t": 120,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "machine_utilization",
+                "value": 92
+            },
+            {
+                "t": 180,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "ambient_temperature",
+                "value": 38
+            }
+        ]
+    },
+    {
+        "name": "stale_and_degraded",
+        "title": "5 · Stale and degraded data",
+        "description": "A compound risk is found, but part of the evidence is old or low quality. Risk stays high; confidence drops.",
+        "steps": [
+            {
+                "t": -720,
+                "zone_id": "ZONE_B",
+                "machine_id": "MCH_B01",
+                "signal_type": "ambient_temperature",
+                "value": 36
+            },
+            {
+                "t": 0,
+                "zone_id": "ZONE_B",
+                "machine_id": "MCH_B01",
+                "signal_type": "vibration",
+                "value": 9.0,
+                "data_quality": "degraded"
+            },
+            {
+                "t": 60,
+                "zone_id": "ZONE_B",
+                "machine_id": "MCH_B01",
+                "signal_type": "operating_during_maintenance",
+                "value": 1
+            }
+        ]
+    },
+    {
+        "name": "late_and_duplicate",
+        "title": "6 · Late and duplicate events",
+        "description": "A late-arriving event completes a compound risk retroactively; a duplicate is ignored.",
+        "steps": [
+            {
+                "t": 0,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "vibration",
+                "value": 9.2
+            },
+            {
+                "t": 300,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "ambient_temperature",
+                "value": 88
+            },
+            {
+                "t": 120,
+                "zone_id": "ZONE_A",
+                "machine_id": "MCH_A01",
+                "signal_type": "maintenance_overdue",
+                "value": 1
+            },
+            {
+                "dup_of": 2
+            }
+        ]
+    }
+]
