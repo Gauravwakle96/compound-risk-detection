@@ -2,11 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { createEventsRouter } from './routes/events.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
 
-export function createApp({ clientDistPath = DEFAULT_CLIENT_DIST } = {}) {
+export function createApp({ db = null, clientDistPath = DEFAULT_CLIENT_DIST, onAccepted } = {}) {
   const app = express();
 
   app.use(express.json());
@@ -14,6 +15,8 @@ export function createApp({ clientDistPath = DEFAULT_CLIENT_DIST } = {}) {
   app.get('/api/health', (_req, res) => {
     res.json({ ok: true });
   });
+
+  app.use('/api/events', createEventsRouter({ db, onAccepted }));
 
   app.use('/api', (_req, _res, next) => {
     const err = new Error('API endpoint not found');
