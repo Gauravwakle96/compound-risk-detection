@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { LATE_AFTER_S, MACHINES, SIGNALS, ZONES } from '../../../shared/catalog.js';
 import { appendIfNormal, getBaseline } from '../engine/baseline.js';
 import { classify } from '../engine/readingState.js';
+import { evaluateZone } from './evaluate.js';
 
 const VALID_QUALITIES = new Set(['good', 'degraded', 'missing']);
 const VALID_SOURCES = new Set(['simulator', 'manual']);
@@ -42,11 +43,27 @@ export function getWatermark(db) {
   return row?.max_ts ?? null;
 }
 
+export function getIngestCounts(db) {
+  const rows = db.prepare('SELECT outcome, COUNT(*) AS cnt FROM ingest_log GROUP BY outcome').all();
+  const counts = { accepted: 0, duplicate: 0, late: 0, invalid: 0 };
+  for (const row of rows) {
+    if (row.outcome in counts) {
+      counts[row.outcome] = row.cnt;
+    }
+  }
+  // Late events are also accepted into the events table (SPEC §3, §7a).
+  counts.accepted += counts.late;
+  return counts;
+}
+
 /**
- * Stub hook for P2 zone evaluation engine.
+ * Evaluate the affected zone at the current watermark after event acceptance.
  */
-export function defaultOnAccepted(_event) {
-  return null;
+export function defaultOnAccepted(event, { db } = {}) {
+  if (!db || !event?.zone_id) {
+    return null;
+  }
+  return evaluateZone(db, event.zone_id, getWatermark(db));
 }
 
 function logIngest(db, outcome, eventId, detail, createdAt) {

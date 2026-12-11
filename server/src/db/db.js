@@ -47,3 +47,15 @@ export function closeDefaultDb() {
     defaultDb = null;
   }
 }
+
+export function resetData(db) {
+  db.transaction(() => {
+    db.prepare('DELETE FROM alert_history').run();
+    db.prepare('DELETE FROM alert_evidence').run();
+    db.prepare('DELETE FROM alerts').run();
+    db.prepare('DELETE FROM events').run();
+    db.prepare('DELETE FROM baselines').run();
+    db.prepare('DELETE FROM ingest_log').run();
+    db.prepare('DELETE FROM app_state').run();
+  })();
+}
