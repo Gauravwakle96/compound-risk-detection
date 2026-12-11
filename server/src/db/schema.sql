@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS alert_evidence (
   category TEXT NOT NULL,
   contribution INTEGER NOT NULL,
   peak_contribution INTEGER NOT NULL,
-  state TEXT NOT NULL CHECK (state IN ('active', 'resolved', 'expired')),
+  state TEXT NOT NULL CHECK (state IN ('active', 'resolved', 'expired', 'superseded')),
   is_late INTEGER NOT NULL DEFAULT 0 CHECK (is_late IN (0, 1)),
   added_asof TEXT NOT NULL,
   resolved_asof TEXT,

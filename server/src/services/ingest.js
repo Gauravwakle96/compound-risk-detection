@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { LATE_AFTER_S, MACHINES, SIGNALS, ZONES } from '../../../shared/catalog.js';
 import { appendIfNormal, getBaseline } from '../engine/baseline.js';
 import { classify } from '../engine/readingState.js';
-import { evaluateZone } from './evaluate.js';
+import { evaluateAllZones } from './evaluate.js';
 
 const VALID_QUALITIES = new Set(['good', 'degraded', 'missing']);
 const VALID_SOURCES = new Set(['simulator', 'manual']);
@@ -57,13 +57,15 @@ export function getIngestCounts(db) {
 }
 
 /**
- * Evaluate the affected zone at the current watermark after event acceptance.
+ * Evaluate all zones at the current watermark after event acceptance;
+ * return the ZoneState for the event's zone.
  */
 export function defaultOnAccepted(event, { db } = {}) {
   if (!db || !event?.zone_id) {
     return null;
   }
-  return evaluateZone(db, event.zone_id, getWatermark(db));
+  const zoneStates = evaluateAllZones(db, getWatermark(db));
+  return zoneStates.find((z) => z.zone_id === event.zone_id) ?? null;
 }
 
 function logIngest(db, outcome, eventId, detail, createdAt) {
@@ -328,10 +330,13 @@ export function ingestEvent(db, payload, { onAccepted = defaultOnAccepted } = {}
       created_at: nowIso,
     };
 
+    const zoneState = onAccepted ? onAccepted(eventRecord, { db }) : null;
+
     return {
       ok: true,
       eventRecord,
       reading_state: classification.state,
+      zoneState,
     };
   })();
 
@@ -339,15 +344,13 @@ export function ingestEvent(db, payload, { onAccepted = defaultOnAccepted } = {}
     return txResult;
   }
 
-  const zoneState = onAccepted ? onAccepted(txResult.eventRecord, { db }) : null;
-
   return {
     ok: true,
     status: 201,
     body: {
       event: txResult.eventRecord,
       reading_state: txResult.reading_state,
-      zone_state: zoneState ?? null,
+      zone_state: txResult.zoneState ?? null,
     },
   };
 }

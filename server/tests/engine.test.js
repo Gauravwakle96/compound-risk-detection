@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import playbook from '../../shared/playbook.json' with { type: 'json' };
 import { CATEGORIES, DEFAULT_WINDOW_MINUTES, SIGNALS, ZONES } from '../../shared/catalog.js';
 import { openDb, resetData } from '../src/db/db.js';
@@ -10,8 +10,14 @@ import { scoreConfidence } from '../src/engine/confidence.js';
 import { explain } from '../src/engine/explain.js';
 import { recommend } from '../src/engine/recommend.js';
 import { correlate, scoreRisk, severityFactor } from '../src/engine/risk.js';
-import { buildZoneState, evaluateAllZones, evaluateZone, setWindowMinutes } from '../src/services/evaluate.js';
-import { ingestEvent } from '../src/services/ingest.js';
+import {
+  buildZoneState,
+  evaluateAllZones,
+  evaluateHooks,
+  evaluateZone,
+  setWindowMinutes,
+} from '../src/services/evaluate.js';
+import { getIngestCounts, ingestEvent } from '../src/services/ingest.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ENGINE_DIR = path.resolve(__dirname, '../src/engine');
@@ -404,11 +410,15 @@ describe('evaluateZone & buildZoneState DB integration tests (b)', () => {
     expect(afterDrop.risk_score).toBe(30);
     expect(afterDrop.risk_level).toBe('low');
 
-    // Close alert manually -> terminal
+    // Close alert manually -> terminal (consumed events cannot seed a new alert)
     db.prepare("UPDATE alerts SET status = 'closed' WHERE alert_id = ?").run(alert1.alert_id);
 
-    // New compound afterwards creates a NEW alert
+    // Single new anomaly alone does not re-use consumed vibration to form a compound
     ingestEvent(db, { timestamp: iso(180), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'ambient_temperature', value: 88 });
+    expect(db.prepare('SELECT COUNT(*) AS cnt FROM alerts WHERE zone_id = ?').get('ZONE_A').cnt).toBe(1);
+
+    // A second unconsumed anomaly creates a NEW alert
+    ingestEvent(db, { timestamp: iso(240), zone_id: 'ZONE_A', machine_id: 'MCH_A02', signal_type: 'vibration', value: 9.2 });
     const alerts = db.prepare('SELECT * FROM alerts WHERE zone_id = ? ORDER BY created_asof ASC').all('ZONE_A');
     expect(alerts).toHaveLength(2);
     expect(alerts[0].alert_id).toBe(alert1.alert_id);
@@ -478,5 +488,157 @@ describe('evaluateZone & buildZoneState DB integration tests (b)', () => {
     const res = ingestEvent(db, { timestamp: iso(0), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'vibration', value: 9.2 });
     expect(res.status).toBe(201);
     expect(db.prepare('SELECT COUNT(*) AS cnt FROM baselines').get().cnt).toBe(1);
+  });
+
+  it('a) expires ZONE_A evidence when a normal ZONE_B reading advances watermark to T+45m, and 409 dup adds no history', () => {
+    ingestEvent(db, { timestamp: iso(0), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'vibration', value: 9.2 });
+    ingestEvent(db, { timestamp: iso(60), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'maintenance_overdue', value: 1 });
+
+    const alertBefore = db.prepare('SELECT * FROM alerts WHERE zone_id = ?').get('ZONE_A');
+    expect(alertBefore.status).toBe('active');
+    expect(alertBefore.compound_active).toBe(1);
+
+    const historyBefore = db
+      .prepare('SELECT * FROM alert_history WHERE alert_id = ? ORDER BY id ASC')
+      .all(alertBefore.alert_id);
+    expect(historyBefore).toHaveLength(1);
+
+    // Normal ZONE_B reading at T+45 min advances global watermark -> evaluates all zones
+    const zoneBPayload = {
+      timestamp: iso(45 * 60),
+      zone_id: 'ZONE_B',
+      machine_id: 'MCH_B01',
+      signal_type: 'ambient_temperature',
+      value: 30,
+    };
+    const resB = ingestEvent(db, zoneBPayload);
+    expect(resB.status).toBe(201);
+
+    const alertAfter = db.prepare('SELECT * FROM alerts WHERE alert_id = ?').get(alertBefore.alert_id);
+    expect(alertAfter.status).toBe('active');
+    expect(alertAfter.compound_active).toBe(0);
+    expect(alertAfter.risk_score).toBe(0);
+
+    const evRows = db
+      .prepare('SELECT * FROM alert_evidence WHERE alert_id = ?')
+      .all(alertBefore.alert_id);
+    expect(evRows).toHaveLength(2);
+    expect(evRows.every((r) => r.state === 'expired')).toBe(true);
+    expect(evRows.every((r) => r.contribution === 0)).toBe(true);
+
+    const historyAfter = db
+      .prepare('SELECT * FROM alert_history WHERE alert_id = ? ORDER BY id ASC')
+      .all(alertBefore.alert_id);
+    expect(historyAfter).toHaveLength(2);
+    expect(historyAfter[1].action).toBe('score_updated');
+
+    // Re-send exact ZONE_B event -> 409, no extra history
+    const dupRes = ingestEvent(db, zoneBPayload);
+    expect(dupRes.status).toBe(409);
+
+    const historyAfterDup = db
+      .prepare('SELECT * FROM alert_history WHERE alert_id = ? ORDER BY id ASC')
+      .all(alertBefore.alert_id);
+    expect(historyAfterDup).toHaveLength(2);
+  });
+
+  it('b) closed-alert consumption prevents re-creating from consumed events and excludes them from a new compound alert', () => {
+    // Scenario 2 steps
+    ingestEvent(db, { timestamp: iso(0), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'vibration', value: 9.2 });
+    ingestEvent(db, { timestamp: iso(90), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'maintenance_overdue', value: 1 });
+    ingestEvent(db, { timestamp: iso(180), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'ambient_temperature', value: 88 });
+
+    const alert1 = db.prepare('SELECT * FROM alerts WHERE zone_id = ?').get('ZONE_A');
+    const consumedIds = db
+      .prepare('SELECT event_id FROM alert_evidence WHERE alert_id = ?')
+      .all(alert1.alert_id)
+      .map((r) => r.event_id);
+    expect(consumedIds).toHaveLength(3);
+
+    // Close alert1
+    db.prepare("UPDATE alerts SET status = 'closed' WHERE alert_id = ?").run(alert1.alert_id);
+
+    // Unrelated normal event -> NO new alert created, and buildZoneState still shows active conditions
+    ingestEvent(db, { timestamp: iso(240), zone_id: 'ZONE_B', machine_id: 'MCH_B01', signal_type: 'ambient_temperature', value: 30 });
+    expect(db.prepare('SELECT COUNT(*) AS cnt FROM alerts').get().cnt).toBe(1);
+    expect(buildZoneState(db, 'ZONE_A', iso(240)).conditions).toHaveLength(3);
+
+    // One new anomaly on a different machine -> still only 1 non-consumed condition -> NO new alert
+    const res1 = ingestEvent(db, { timestamp: iso(300), zone_id: 'ZONE_A', machine_id: 'MCH_A02', signal_type: 'vibration', value: 9.2 });
+    expect(res1.status).toBe(201);
+    expect(db.prepare('SELECT COUNT(*) AS cnt FROM alerts').get().cnt).toBe(1);
+
+    // Second new anomaly in a different category -> forms a compound of non-consumed conditions
+    const res2 = ingestEvent(db, { timestamp: iso(360), zone_id: 'ZONE_A', machine_id: 'MCH_A02', signal_type: 'restricted_area_entry', value: 1 });
+    expect(res2.status).toBe(201);
+
+    const alerts = db.prepare('SELECT * FROM alerts WHERE zone_id = ? ORDER BY created_asof ASC').all('ZONE_A');
+    expect(alerts).toHaveLength(2);
+    const alert2 = alerts[1];
+    expect(alert2.alert_id).not.toBe(alert1.alert_id);
+    expect(alert2.status).toBe('active');
+    expect(alert2.risk_score).toBe(70);
+
+    const alert2Evidence = db
+      .prepare('SELECT event_id FROM alert_evidence WHERE alert_id = ?')
+      .all(alert2.alert_id)
+      .map((r) => r.event_id);
+    expect(alert2Evidence).toHaveLength(2);
+    for (const cid of consumedIds) {
+      expect(alert2Evidence).not.toContain(cid);
+    }
+    expect(alert2Evidence).toContain(res1.body.event.event_id);
+    expect(alert2Evidence).toContain(res2.body.event.event_id);
+  });
+
+  it('c) marks earlier anomaly evidence as superseded when a newer anomaly arrives for the same machine+signal', () => {
+    const r1 = ingestEvent(db, { timestamp: iso(0), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'vibration', value: 9.2 });
+    ingestEvent(db, { timestamp: iso(60), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'maintenance_overdue', value: 1 });
+
+    // Newer vibration anomaly while alert is open
+    const r2 = ingestEvent(db, { timestamp: iso(120), zone_id: 'ZONE_A', machine_id: 'MCH_A01', signal_type: 'vibration', value: 9.6 });
+
+    const alerts = db.prepare('SELECT * FROM alerts WHERE zone_id = ?').all('ZONE_A');
+    expect(alerts).toHaveLength(1);
+
+    const ev1 = db
+      .prepare('SELECT * FROM alert_evidence WHERE alert_id = ? AND event_id = ?')
+      .get(alerts[0].alert_id, r1.body.event.event_id);
+    const ev2 = db
+      .prepare('SELECT * FROM alert_evidence WHERE alert_id = ? AND event_id = ?')
+      .get(alerts[0].alert_id, r2.body.event.event_id);
+
+    expect(ev1.state).toBe('superseded');
+    expect(ev1.contribution).toBe(0);
+    expect(ev1.peak_contribution).toBe(30);
+
+    expect(ev2.state).toBe('active');
+    expect(ev2.contribution).toBe(30);
+    expect(ev2.peak_contribution).toBe(30);
+  });
+
+  it('d) atomicity: rolls back event, baseline, and ingest_log when evaluateZone throws', () => {
+    const spy = vi.spyOn(evaluateHooks, 'evaluateZone').mockImplementation(() => {
+      throw new Error('simulated evaluation failure');
+    });
+
+    try {
+      expect(() =>
+        ingestEvent(db, {
+          timestamp: iso(0),
+          zone_id: 'ZONE_A',
+          machine_id: 'MCH_A01',
+          signal_type: 'vibration',
+          value: 3.5,
+        })
+      ).toThrow('simulated evaluation failure');
+
+      expect(db.prepare('SELECT COUNT(*) AS cnt FROM events').get().cnt).toBe(0);
+      expect(db.prepare('SELECT COUNT(*) AS cnt FROM baselines').get().cnt).toBe(0);
+      expect(getIngestCounts(db)).toEqual({ accepted: 0, duplicate: 0, late: 0, invalid: 0 });
+      expect(db.prepare('SELECT COUNT(*) AS cnt FROM ingest_log').get().cnt).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

@@ -146,11 +146,29 @@ export function evaluateZone(db, zone_id, asOf) {
   const asOfMs = Date.parse(asOfIso);
   const zoneEvents = loadZoneEvents(db, zone_id);
   const pipeline = computeZonePipeline(zone_id, zoneEvents, asOfIso, windowMs);
-  const { conditions, risk, conf, contribByEventId } = pipeline;
-  const categories = risk.contributions.map((c) => c.category);
+  const { conditions, conf } = pipeline;
   const nowIso = new Date().toISOString();
 
   db.transaction(() => {
+    // Events attached to any CLOSED alert in this zone are consumed and cannot seed or join a new alert.
+    const consumedRows = db
+      .prepare(
+        `SELECT DISTINCT ae.event_id
+         FROM alert_evidence ae
+         JOIN alerts a ON a.alert_id = ae.alert_id
+         WHERE a.zone_id = ? AND a.status = 'closed'`
+      )
+      .all(zone_id);
+    const consumedEventIds = new Set(consumedRows.map((r) => r.event_id));
+
+    const alertConditions = conditions.filter((c) => !consumedEventIds.has(c.event_id));
+    const alertCorrelated = correlate(alertConditions);
+    const alertRisk = scoreRisk(alertCorrelated);
+    const alertCategories = alertRisk.contributions.map((c) => c.category);
+    const alertContribByEventId = new Map(
+      alertRisk.contributions.map((c) => [c.event_id, c.contribution])
+    );
+
     const openAlert = db
       .prepare(
         "SELECT * FROM alerts WHERE zone_id = ? AND status IN ('active', 'acknowledged', 'investigating')"
@@ -158,7 +176,7 @@ export function evaluateZone(db, zone_id, asOf) {
       .get(zone_id);
 
     if (!openAlert) {
-      if (!risk.compound) {
+      if (!alertRisk.compound) {
         return;
       }
 
@@ -171,10 +189,10 @@ export function evaluateZone(db, zone_id, asOf) {
       ).run(
         alertId,
         zone_id,
-        risk.risk_score,
-        risk.risk_level,
+        alertRisk.risk_score,
+        alertRisk.risk_level,
         conf.confidence_score,
-        JSON.stringify(categories),
+        JSON.stringify(alertCategories),
         asOfIso,
         asOfIso
       );
@@ -186,8 +204,8 @@ export function evaluateZone(db, zone_id, asOf) {
         ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, NULL)`
       );
 
-      for (const cond of conditions) {
-        const contribNow = contribByEventId.get(cond.event_id) ?? 0;
+      for (const cond of alertConditions) {
+        const contribNow = alertContribByEventId.get(cond.event_id) ?? 0;
         insertEvidence.run(
           alertId,
           cond.event_id,
@@ -201,11 +219,11 @@ export function evaluateZone(db, zone_id, asOf) {
 
       const newSummary = {
         status: 'active',
-        risk_score: risk.risk_score,
-        risk_level: risk.risk_level,
+        risk_score: alertRisk.risk_score,
+        risk_level: alertRisk.risk_level,
         confidence_score: conf.confidence_score,
         compound_active: true,
-        categories,
+        categories: alertCategories,
       };
 
       db.prepare(
@@ -220,7 +238,7 @@ export function evaluateZone(db, zone_id, asOf) {
     // Reconcile existing open alert in place
     const existingEvidence = db
       .prepare(
-        `SELECT ae.*, e.timestamp AS event_timestamp
+        `SELECT ae.*, e.timestamp AS event_timestamp, e.machine_id, e.signal_type
          FROM alert_evidence ae
          JOIN events e ON e.event_id = ae.event_id
          WHERE ae.alert_id = ?`
@@ -228,7 +246,10 @@ export function evaluateZone(db, zone_id, asOf) {
       .all(openAlert.alert_id);
 
     const existingByEventId = new Map(existingEvidence.map((ev) => [ev.event_id, ev]));
-    const activeByEventId = new Map(conditions.map((c) => [c.event_id, c]));
+    const activeByEventId = new Map(alertConditions.map((c) => [c.event_id, c]));
+    const activeByMachineSignal = new Map(
+      alertConditions.map((c) => [`${c.machine_id}::${c.signal_type}`, c])
+    );
 
     let evidenceChanged = false;
 
@@ -248,7 +269,7 @@ export function evaluateZone(db, zone_id, asOf) {
 
       if (activeCond) {
         nextState = 'active';
-        nextContrib = contribByEventId.get(ev.event_id) ?? 0;
+        nextContrib = alertContribByEventId.get(ev.event_id) ?? 0;
         nextPeak = Math.max(ev.peak_contribution, nextContrib);
         nextIsLate = activeCond.is_late ? 1 : 0;
         nextResolvedAsof = null;
@@ -256,13 +277,19 @@ export function evaluateZone(db, zone_id, asOf) {
         nextContrib = 0;
         nextPeak = ev.peak_contribution;
         nextIsLate = ev.is_late;
-        if (ev.state === 'resolved') {
-          nextState = 'resolved';
+        if (ev.state === 'resolved' || ev.state === 'superseded') {
+          nextState = ev.state;
           nextResolvedAsof = ev.resolved_asof;
         } else {
           const evTsMs = Date.parse(ev.event_timestamp);
           const inWindow = evTsMs >= asOfMs - windowMs && evTsMs <= asOfMs;
-          nextState = inWindow ? 'resolved' : 'expired';
+          if (!inWindow) {
+            nextState = 'expired';
+          } else if (activeByMachineSignal.has(`${ev.machine_id}::${ev.signal_type}`)) {
+            nextState = 'superseded';
+          } else {
+            nextState = 'resolved';
+          }
           nextResolvedAsof = ev.resolved_asof ?? asOfIso;
         }
       }
@@ -294,9 +321,9 @@ export function evaluateZone(db, zone_id, asOf) {
       ) VALUES (?, ?, ?, ?, ?, 'active', ?, ?, NULL)`
     );
 
-    for (const cond of conditions) {
+    for (const cond of alertConditions) {
       if (!existingByEventId.has(cond.event_id)) {
-        const contribNow = contribByEventId.get(cond.event_id) ?? 0;
+        const contribNow = alertContribByEventId.get(cond.event_id) ?? 0;
         insertEvidence.run(
           openAlert.alert_id,
           cond.event_id,
@@ -321,11 +348,11 @@ export function evaluateZone(db, zone_id, asOf) {
 
     const nextSummary = {
       status: openAlert.status,
-      risk_score: risk.risk_score,
-      risk_level: risk.risk_level,
+      risk_score: alertRisk.risk_score,
+      risk_level: alertRisk.risk_level,
       confidence_score: conf.confidence_score,
-      compound_active: risk.compound,
-      categories,
+      compound_active: alertRisk.compound,
+      categories: alertCategories,
     };
 
     const summaryChanged = JSON.stringify(prevSummary) !== JSON.stringify(nextSummary);
@@ -337,11 +364,11 @@ export function evaluateZone(db, zone_id, asOf) {
              compound_active = ?, categories = ?, updated_asof = ?
          WHERE alert_id = ?`
       ).run(
-        risk.risk_score,
-        risk.risk_level,
+        alertRisk.risk_score,
+        alertRisk.risk_level,
         conf.confidence_score,
-        risk.compound ? 1 : 0,
-        JSON.stringify(categories),
+        alertRisk.compound ? 1 : 0,
+        JSON.stringify(alertCategories),
         asOfIso,
         openAlert.alert_id
       );
@@ -363,7 +390,11 @@ export function evaluateZone(db, zone_id, asOf) {
   return assembleZoneState(zone_id, pipeline);
 }
 
-export function evaluateAllZones(db) {
-  const asOf = getWatermarkFromDb(db);
-  return Object.keys(ZONES).map((zoneId) => evaluateZone(db, zoneId, asOf));
+export const evaluateHooks = {
+  evaluateZone,
+};
+
+export function evaluateAllZones(db, asOf, { evaluateZoneFn = evaluateHooks.evaluateZone } = {}) {
+  const resolvedAsOf = asOf === undefined ? getWatermarkFromDb(db) : asOf;
+  return Object.keys(ZONES).map((zoneId) => evaluateZoneFn(db, zoneId, resolvedAsOf));
 }
