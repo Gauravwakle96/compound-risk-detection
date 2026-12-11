@@ -2,7 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import { getDb, resetData } from './db/db.js';
+import { createAlertsRouter } from './routes/alerts.js';
+import { createConfigRouter } from './routes/config.js';
 import { createEventsRouter } from './routes/events.js';
+import { createSimulatorRouter } from './routes/simulator.js';
+import { createStateRouter } from './routes/state.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
@@ -16,7 +21,28 @@ export function createApp({ db = null, clientDistPath = DEFAULT_CLIENT_DIST, onA
     res.json({ ok: true });
   });
 
+  app.use('/api/state', createStateRouter({ db }));
+  app.use('/api/alerts', createAlertsRouter({ db }));
+  app.use('/api/config', createConfigRouter({ db }));
   app.use('/api/events', createEventsRouter({ db, onAccepted }));
+  app.use('/api/simulator', createSimulatorRouter({ db, onAccepted }));
+
+  app.post('/api/reset', (_req, res, next) => {
+    try {
+      if (process.env.ENABLE_RESET !== 'true') {
+        return res.status(403).json({
+          error: {
+            code: 'FORBIDDEN',
+            message: 'Reset is disabled',
+          },
+        });
+      }
+      resetData(db || getDb());
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   app.use('/api', (_req, _res, next) => {
     const err = new Error('API endpoint not found');
