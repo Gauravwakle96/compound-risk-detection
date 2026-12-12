@@ -127,7 +127,7 @@ Playback pacing belongs to the client. The server holds only the scenario base t
 - feeds[category]: `{status: ok|stale|degraded|missing, reasons[], age_s (null if no event), last_event_at (null if no event)}`.
 - ZoneState exists for all 3 zones. A zone with no conditions: risk_score 0, risk_level "low", compound_active false. A zone with one isolated condition: risk_score = that condition's contribution, risk_level per §5.5, compound_active false. A zone that has never received an event: confidence_score null, all feeds "missing" (R5).
 - explanation: `{text, parts:[{category, signal_type, machine_id, phrase}], limits:[string]}`.
-- history item: `{action, at_asof, previous (JSON|null), new (JSON|null), note}`.
+- history item: `{action, at_asof, previous (JSON|null), new (JSON|null), note}`. - alert_history.action ∈ {created, score_updated, status_changed}. status_changed covers every lifecycle PATCH (acknowledge/investigate/close); the actual transition is read from previous.status / new.status, not from the action name.
 - Flags: no baseline row, z_score null, severity 1.0, unit "flag".
 - A `{dup_of: n}` step re-sends step n's identical payload, including timestamp and value.
 
