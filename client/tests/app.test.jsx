@@ -4,13 +4,22 @@ import stateCombined from '../../docs/fixtures/state.combined_zone.json';
 import stateSeparate from '../../docs/fixtures/state.separate_zones.json';
 import App from '../src/App.jsx';
 import ConfidenceMeter from '../src/components/ConfidenceMeter.jsx';
+import EvidenceTimeline from '../src/components/EvidenceTimeline.jsx';
 import RiskBadge from '../src/components/RiskBadge.jsx';
+import RiskDistributionChart from '../src/components/RiskDistributionChart.jsx';
 import StatusChip from '../src/components/StatusChip.jsx';
 import StepOutcomeCard from '../src/components/StepOutcomeCard.jsx';
 import { parseRoute } from '../src/hooks/useRoute.js';
 import { formatAgeFromAsOf, formatApiError } from '../src/utils/format.js';
+import { getScenarioMeta } from '../src/utils/scenarioHints.js';
 
 describe('Compound Risk Monitor client', () => {
+  it('renders initial loading skeleton without crashing', () => {
+    const html = renderToStaticMarkup(<App initialPath="/" initialState={null} />);
+    expect(html).toContain('Compound Risk Monitor');
+    expect(html).toContain('Loading overview');
+  });
+
   it('renders header, synthetic badge, and No data yet on empty store', () => {
     const emptyState = {
       as_of: null,
@@ -131,8 +140,63 @@ describe('Compound Risk Monitor client', () => {
 
     expect(createdHtml).toContain('Incident created:');
     expect(createdHtml).toContain('alt_3f9a1c2e');
-    expect(dupHtml).toContain('Duplicate (HTTP 409)');
+    expect(dupHtml).toContain('Duplicate ignored (HTTP 409)');
     expect(dupHtml).toContain('No alert created or updated');
+  });
+
+  it('renders EvidenceTimeline with zoomed axis, window marker, and Score Composition chart', () => {
+    const timelineExtendedHtml = renderToStaticMarkup(
+      <EvidenceTimeline
+        evidence={[
+          {
+            event_id: 'evt_1',
+            category: 'equipment',
+            signal_type: 'vibration',
+            state: 'active',
+            is_late: false,
+            timestamp: '2026-12-10T09:00:00.000Z',
+          },
+        ]}
+        asOf="2026-12-10T09:03:00.000Z"
+        windowMinutes={30}
+      />
+    );
+    const timelineInsideHtml = renderToStaticMarkup(
+      <EvidenceTimeline
+        evidence={[
+          {
+            event_id: 'evt_1',
+            category: 'equipment',
+            signal_type: 'vibration',
+            state: 'expired',
+            is_late: false,
+            timestamp: '2026-12-10T09:00:00.000Z',
+          },
+          {
+            event_id: 'evt_2',
+            category: 'environmental',
+            signal_type: 'ambient_temperature',
+            state: 'resolved',
+            is_late: true,
+            timestamp: '2026-12-10T09:08:00.000Z',
+          },
+        ]}
+        asOf="2026-12-10T09:08:00.000Z"
+        windowMinutes={5}
+      />
+    );
+    const chartHtml = renderToStaticMarkup(
+      <RiskDistributionChart zones={stateCombined.zones} />
+    );
+
+    expect(timelineExtendedHtml).toContain('Evidence Timeline');
+    expect(timelineExtendedHtml).toContain('window extends 30 min back');
+    expect(timelineInsideHtml).toContain('Window start (-5m)');
+    expect(timelineInsideHtml).toContain('outside window');
+    expect(timelineInsideHtml).toContain('Expired');
+    expect(timelineInsideHtml).toContain('Late');
+    expect(chartHtml).toContain('Score Composition by Zone');
+    expect(getScenarioMeta('late_and_duplicate').stepHints).toHaveLength(4);
   });
 
   it('computes ages relative to as_of and parses routes and API errors', () => {

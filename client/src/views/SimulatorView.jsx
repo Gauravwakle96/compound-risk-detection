@@ -19,11 +19,12 @@ import {
   formatSignalLabel,
   formatUtcTimeShort,
 } from '../utils/format.js';
+import { getScenarioMeta } from '../utils/scenarioHints.js';
 
 const ZONE_IDS = Object.keys(ZONES);
 const SIGNAL_IDS = Object.keys(SIGNALS);
 
-export default function SimulatorView({ asOf, onRefreshState, onNavigate }) {
+export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate }) {
   const [scenarios, setScenarios] = useState([]);
   const [loadingScenarios, setLoadingScenarios] = useState(true);
   const [selectedName, setSelectedName] = useState('');
@@ -163,328 +164,379 @@ export default function SimulatorView({ asOf, onRefreshState, onNavigate }) {
     }
   }
 
-  const totalSteps = session?.steps?.length || activeScenario?.steps?.length || 0;
-  const completedAll = session && nextIndex >= session.steps.length;
+  const isSelectedStarted = Boolean(session && session.scenario === selectedName);
+  const totalSteps = isSelectedStarted
+    ? session.steps.length
+    : activeScenario?.steps?.length || 0;
+  const completedAll = isSelectedStarted && nextIndex >= session.steps.length;
+  const queueSteps = isSelectedStarted ? session.steps : activeScenario?.steps || [];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[390px_1fr] gap-4 items-start">
-      <div className="space-y-4">
-        <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-text">Scenario Playback</h2>
-            {session && (
-              <span className="font-mono tabular-nums text-xs text-accent">
-                {nextIndex} / {totalSteps} steps
-              </span>
+    <div className="space-y-4">
+      {/* Sticky top playback bar — always reachable without scrolling */}
+      <div className="sticky top-0 z-20 rounded-lg border border-accent/40 bg-surface/95 backdrop-blur px-4 py-2.5 shadow-lg">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 min-w-0">
+            <span className="text-sm font-semibold text-text truncate">
+              {activeScenario ? activeScenario.title : 'Simulator'}
+            </span>
+            <span className="rounded border border-border-strong bg-surface-2 px-2 py-0.5 font-mono tabular-nums text-xs text-accent">
+              {isSelectedStarted ? `Step ${nextIndex} / ${totalSteps}` : `0 / ${totalSteps} steps`}
+            </span>
+            {ingest && (
+              <div className="hidden sm:flex items-center gap-2 rounded border border-border bg-surface-2 px-2.5 py-0.5 text-xs font-mono tabular-nums">
+                <span className="text-emerald-300">accepted {ingest.accepted}</span>
+                <span className="text-amber-300">late {ingest.late}</span>
+                <span className="text-sky-300">duplicate {ingest.duplicate}</span>
+                <span className="text-rose-300">invalid {ingest.invalid}</span>
+              </div>
             )}
           </div>
 
-          {loadingScenarios ? (
-            <div className="h-24 rounded bg-surface-2 animate-pulse" />
-          ) : (
-            <>
-              <label className="block space-y-1">
-                <span className="text-xs text-muted">Select Scenario</span>
-                <select
-                  value={selectedName}
-                  disabled={busy}
-                  onChange={(e) => {
-                    setAutoPlay(false);
-                    setSelectedName(e.target.value);
-                  }}
-                  className="w-full rounded-md border border-border-strong bg-surface-2 px-2.5 py-1.5 text-xs text-text"
-                >
-                  {scenarios.map((sc) => (
-                    <option key={sc.name} value={sc.name}>
-                      {sc.title} ({sc.steps.length} steps)
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {activeScenario && (
-                <p className="text-xs text-muted leading-relaxed">
-                  {activeScenario.description}
-                </p>
-              )}
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={busy || !selectedName}
-                  onClick={handleStart}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80 disabled:opacity-50"
-                >
-                  <RotateCcwIcon className="w-3.5 h-3.5" />
-                  {session?.scenario === selectedName ? 'Restart' : 'Start Scenario'}
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy || !session || session.scenario !== selectedName || completedAll}
-                  onClick={handleStep}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
-                >
-                  <StepForwardIcon className="w-3.5 h-3.5" />
-                  Step
-                </button>
-
-                <button
-                  type="button"
-                  disabled={!session || session.scenario !== selectedName || completedAll}
-                  onClick={() => setAutoPlay((p) => !p)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
-                >
-                  {autoPlay ? (
-                    <>
-                      <PauseIcon className="w-3.5 h-3.5" />
-                      Pause
-                    </>
-                  ) : (
-                    <>
-                      <PlayIcon className="w-3.5 h-3.5" />
-                      Auto-play
-                    </>
-                  )}
-                </button>
-              </div>
-            </>
-          )}
-
-          {simError && (
-            <div
-              role="alert"
-              className="rounded border border-risk-high-border bg-risk-high-bg/40 px-3 py-2 text-xs text-risk-high-text"
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy || !selectedName}
+              onClick={handleStart}
+              className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80 disabled:opacity-50"
             >
-              {simError}
-            </div>
-          )}
-
-          {(session?.scenario === selectedName ? session.steps : activeScenario?.steps || []).length >
-            0 && (
-            <div className="pt-2 border-t border-border/70 space-y-1.5">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-                Step Queue
-              </div>
-              <ol className="space-y-1 max-h-60 overflow-y-auto pr-1">
-                {(session?.scenario === selectedName
-                  ? session.steps
-                  : activeScenario?.steps || []
-                ).map((step, idx) => {
-                  const isActiveSession = session?.scenario === selectedName;
-                  const isDone = isActiveSession && idx < nextIndex;
-                  const isNext = isActiveSession && idx === nextIndex;
-                  const signalMeta = SIGNALS[step.signal_type];
-                  return (
-                    <li
-                      key={idx}
-                      className={`rounded border px-2.5 py-1.5 text-[11px] flex items-center justify-between gap-2 ${
-                        isNext
-                          ? 'border-accent/60 bg-accent-bg/30 text-text'
-                          : isDone
-                            ? 'border-border/50 bg-surface-2/40 text-muted'
-                            : 'border-border bg-surface-2/70 text-slate-200'
-                      }`}
-                    >
-                      <div className="min-w-0 truncate">
-                        <span className="font-mono font-semibold mr-1.5">#{idx}</span>
-                        {typeof step.dup_of === 'number' ? (
-                          <span className="text-sky-300">
-                            Duplicate of step #{step.dup_of}
-                          </span>
-                        ) : (
-                          <>
-                            <span className="font-mono">{step.zone_id}</span> ·{' '}
-                            <span>{formatSignalLabel(step.signal_type)}</span> ={' '}
-                            <span className="font-mono tabular-nums">
-                              {formatReadingValue(step.value, signalMeta?.unit)}
-                            </span>
-                          </>
-                        )}
-                      </div>
-                      <span className="font-mono tabular-nums shrink-0 text-[10px] text-muted">
-                        {step.timestamp
-                          ? formatUtcTimeShort(step.timestamp)
-                          : `+${step.t}s`}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
-          )}
-        </section>
-
-        <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
-          <h2 className="text-sm font-semibold text-text">Manual Event Injector</h2>
-          <form onSubmit={handleManualSubmit} className="space-y-2.5 text-xs">
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-muted">Zone</span>
-                <select
-                  value={manualZone}
-                  onChange={(e) => {
-                    const nextZone = e.target.value;
-                    setManualZone(nextZone);
-                    setManualMachine(ZONES[nextZone].machines[0]);
-                  }}
-                  className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono"
-                >
-                  {ZONE_IDS.map((z) => (
-                    <option key={z} value={z}>
-                      {z}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-muted">Machine</span>
-                <select
-                  value={manualMachine}
-                  onChange={(e) => setManualMachine(e.target.value)}
-                  className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono"
-                >
-                  {ZONES[manualZone].machines.map((m) => (
-                    <option key={m} value={m}>
-                      {m}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-
-            <label className="block space-y-1">
-              <span className="text-muted">Signal Type</span>
-              <select
-                value={manualSignal}
-                onChange={(e) => setManualSignal(e.target.value)}
-                className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text"
-              >
-                {SIGNAL_IDS.map((sig) => (
-                  <option key={sig} value={sig}>
-                    {formatSignalLabel(sig)} ({SIGNALS[sig].unit})
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <div className="grid grid-cols-2 gap-2">
-              <label className="block space-y-1">
-                <span className="text-muted">Data Quality</span>
-                <select
-                  value={manualQuality}
-                  onChange={(e) => setManualQuality(e.target.value)}
-                  className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text"
-                >
-                  <option value="good">good</option>
-                  <option value="degraded">degraded</option>
-                  <option value="missing">missing (null value)</option>
-                </select>
-              </label>
-
-              <label className="block space-y-1">
-                <span className="text-muted">
-                  Value ({SIGNALS[manualSignal]?.unit || ''})
-                </span>
-                <input
-                  type="number"
-                  step="any"
-                  disabled={manualQuality === 'missing'}
-                  value={manualQuality === 'missing' ? '' : manualValue}
-                  onChange={(e) => setManualValue(e.target.value)}
-                  placeholder={manualQuality === 'missing' ? 'null' : '0'}
-                  className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono tabular-nums disabled:opacity-50"
-                />
-              </label>
-            </div>
-
-            <div className="space-y-1">
-              <div className="flex items-center justify-between">
-                <span className="text-muted">Timestamp (ISO UTC)</span>
-                {asOf && (
-                  <button
-                    type="button"
-                    onClick={() => setManualTimestamp(asOf)}
-                    className="text-[11px] text-accent hover:underline"
-                  >
-                    Use as_of
-                  </button>
-                )}
-              </div>
-              <input
-                type="text"
-                value={manualTimestamp}
-                onChange={(e) => setManualTimestamp(e.target.value)}
-                placeholder="2026-12-10T09:00:00.000Z"
-                className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono text-[11px]"
-              />
-            </div>
-
-            {manualError && (
-              <div
-                role="alert"
-                className="rounded border border-risk-high-border bg-risk-high-bg/40 px-2.5 py-1.5 text-xs text-risk-high-text"
-              >
-                {manualError}
-              </div>
-            )}
-
-            {manualResult && (
-              <div className="rounded border border-emerald-500/50 bg-emerald-950/40 px-2.5 py-2 text-xs text-emerald-100">
-                Ingested <span className="font-mono">{manualResult.event.event_id}</span> ·
-                state: <strong>{manualResult.reading_state}</strong> · zone risk:{' '}
-                <strong className="font-mono tabular-nums">
-                  {manualResult.zone_state.risk_score}
-                </strong>
-              </div>
-            )}
+              <RotateCcwIcon className="w-3.5 h-3.5" />
+              {isSelectedStarted ? 'Restart' : 'Start Scenario'}
+            </button>
 
             <button
-              type="submit"
-              disabled={manualBusy}
-              className="w-full rounded-md border border-border-strong bg-surface-2 hover:bg-surface-3 px-3 py-1.5 font-semibold text-text disabled:opacity-50"
+              type="button"
+              disabled={busy || !isSelectedStarted || completedAll}
+              onClick={handleStep}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
             >
-              {manualBusy ? 'Sending...' : 'Ingest Event'}
+              <StepForwardIcon className="w-3.5 h-3.5" />
+              Step
             </button>
-          </form>
-        </section>
-      </div>
 
-      <section className="space-y-3">
-        <div className="rounded-lg border border-border bg-surface px-4 py-3 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold text-text">Step Effects & Alert Impact</h2>
-            <p className="text-xs text-muted">
-              Shows accepted/late/duplicate outcomes, zone state updates, and created or updated incidents
-            </p>
+            <button
+              type="button"
+              disabled={!isSelectedStarted || completedAll}
+              onClick={() => setAutoPlay((p) => !p)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
+            >
+              {autoPlay ? (
+                <>
+                  <PauseIcon className="w-3.5 h-3.5" />
+                  Pause
+                </>
+              ) : (
+                <>
+                  <PlayIcon className="w-3.5 h-3.5" />
+                  Auto-play
+                </>
+              )}
+            </button>
           </div>
-          {session && (
-            <span className="font-mono text-[11px] text-muted">
-              Base: {session.base_time}
-            </span>
-          )}
         </div>
 
-        {stepLogs.length === 0 ? (
-          <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-muted">
-            {session
-              ? 'Scenario started. Click Step or Auto-play to emit synthetic events and inspect alert changes.'
-              : 'Select a scenario and click Start Scenario to begin stepping through synthetic events.'}
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {stepLogs.map((res, idx) => (
-              <StepOutcomeCard
-                key={`${res.step_index}-${idx}`}
-                result={res}
-                isLatest={idx === 0}
-                onNavigate={onNavigate}
-              />
-            ))}
+        {simError && (
+          <div
+            role="alert"
+            className="mt-2 rounded border border-risk-high-border bg-risk-high-bg/40 px-3 py-1.5 text-xs text-risk-high-text"
+          >
+            {simError}
           </div>
         )}
-      </section>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 items-start">
+        <div className="space-y-3">
+          <section className="rounded-lg border border-border bg-surface p-3 space-y-2.5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+              Scenarios
+            </h2>
+
+            {loadingScenarios ? (
+              <div className="h-24 rounded bg-surface-2 animate-pulse" />
+            ) : (
+              <div className="space-y-1.5" role="radiogroup" aria-label="Simulator scenarios">
+                {scenarios.map((sc) => {
+                  const isSelected = sc.name === selectedName;
+                  const meta = getScenarioMeta(sc.name);
+                  return (
+                    <button
+                      key={sc.name}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setAutoPlay(false);
+                        setSelectedName(sc.name);
+                      }}
+                      className={`w-full text-left rounded-md border px-2.5 py-2 space-y-1 transition-colors disabled:opacity-60 ${
+                        isSelected
+                          ? 'border-accent bg-accent-bg/30'
+                          : 'border-border bg-surface-2/70 hover:bg-surface-3'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-text">
+                          {sc.title}
+                        </span>
+                        <span className="font-mono text-[10px] text-muted shrink-0">
+                          {sc.steps.length} steps
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-sky-200 truncate">
+                        {meta.expectedOutcome}
+                      </div>
+                      {isSelected && (
+                        <p className="text-[11px] text-muted leading-snug pt-0.5">
+                          {sc.description}
+                        </p>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            {queueSteps.length > 0 && (
+              <div className="pt-2 border-t border-border/70 space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+                  Step Queue
+                </div>
+                <ol className="space-y-1 max-h-64 overflow-y-auto pr-1">
+                  {queueSteps.map((step, idx) => {
+                    const isDone = isSelectedStarted && idx < nextIndex;
+                    const isNext = isSelectedStarted && idx === nextIndex;
+                    const signalMeta = SIGNALS[step.signal_type];
+                    const stepHint = getScenarioMeta(selectedName).stepHints[idx];
+                    return (
+                      <li
+                        key={idx}
+                        className={`rounded border px-2.5 py-1.5 text-[11px] space-y-0.5 ${
+                          isNext
+                            ? 'border-accent/60 bg-accent-bg/30 text-text'
+                            : isDone
+                              ? 'border-border/50 bg-surface-2/40 text-muted'
+                              : 'border-border bg-surface-2/70 text-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="min-w-0 truncate">
+                            <span className="font-mono font-semibold mr-1.5">#{idx}</span>
+                            {typeof step.dup_of === 'number' ? (
+                              <span className="text-sky-300">
+                                Duplicate of step #{step.dup_of}
+                              </span>
+                            ) : (
+                              <>
+                                <span className="font-mono">{step.zone_id}</span> ·{' '}
+                                <span>{formatSignalLabel(step.signal_type)}</span> ={' '}
+                                <span className="font-mono tabular-nums">
+                                  {formatReadingValue(step.value, signalMeta?.unit)}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                          {step.timestamp && (
+                            <span className="font-mono tabular-nums shrink-0 text-[10px] text-muted">
+                              {formatUtcTimeShort(step.timestamp)}
+                            </span>
+                          )}
+                        </div>
+                        {stepHint && (
+                          <div className="text-[10px] text-muted leading-snug">
+                            {stepHint}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <section className="space-y-3">
+            <div className="rounded-lg border border-border bg-surface px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-text">Step Effects & Alert Impact</h2>
+                <p className="text-xs text-muted">
+                  Shows outcome, zone posture, and created or updated incidents
+                </p>
+              </div>
+              {session && (
+                <span className="font-mono text-[11px] text-muted">
+                  Base: {session.base_time}
+                </span>
+              )}
+            </div>
+
+            {stepLogs.length === 0 ? (
+              <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-muted">
+                {isSelectedStarted
+                  ? 'Scenario started. Click Step or Auto-play in the top bar to emit events.'
+                  : 'Select a scenario card and click Start Scenario in the top bar to begin.'}
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {stepLogs.map((res, idx) => {
+                  const hint = session
+                    ? getScenarioMeta(session.scenario).stepHints[res.step_index]
+                    : null;
+                  return (
+                    <StepOutcomeCard
+                      key={`${res.step_index}-${idx}`}
+                      result={res}
+                      presenterHint={hint}
+                      isLatest={idx === 0}
+                      onNavigate={onNavigate}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </section>
+
+          <details className="rounded-lg border border-border bg-surface">
+            <summary className="cursor-pointer select-none px-4 py-3 text-xs font-semibold text-slate-200 hover:text-text">
+              Advanced: inject your own event
+            </summary>
+            <div className="px-4 pb-4 pt-2 border-t border-border/70">
+              <form onSubmit={handleManualSubmit} className="space-y-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-muted">Zone</span>
+                    <select
+                      value={manualZone}
+                      onChange={(e) => {
+                        const nextZone = e.target.value;
+                        setManualZone(nextZone);
+                        setManualMachine(ZONES[nextZone].machines[0]);
+                      }}
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono"
+                    >
+                      {ZONE_IDS.map((z) => (
+                        <option key={z} value={z}>
+                          {z}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-muted">Machine</span>
+                    <select
+                      value={manualMachine}
+                      onChange={(e) => setManualMachine(e.target.value)}
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono"
+                    >
+                      {ZONES[manualZone].machines.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-muted">Signal Type</span>
+                    <select
+                      value={manualSignal}
+                      onChange={(e) => setManualSignal(e.target.value)}
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text"
+                    >
+                      {SIGNAL_IDS.map((sig) => (
+                        <option key={sig} value={sig}>
+                          {formatSignalLabel(sig)} ({SIGNALS[sig].unit})
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <label className="block space-y-1">
+                    <span className="text-muted">Data Quality</span>
+                    <select
+                      value={manualQuality}
+                      onChange={(e) => setManualQuality(e.target.value)}
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text"
+                    >
+                      <option value="good">good</option>
+                      <option value="degraded">degraded</option>
+                      <option value="missing">missing (null value)</option>
+                    </select>
+                  </label>
+
+                  <label className="block space-y-1">
+                    <span className="text-muted">
+                      Value ({SIGNALS[manualSignal]?.unit || ''})
+                    </span>
+                    <input
+                      type="number"
+                      step="any"
+                      disabled={manualQuality === 'missing'}
+                      value={manualQuality === 'missing' ? '' : manualValue}
+                      onChange={(e) => setManualValue(e.target.value)}
+                      placeholder={manualQuality === 'missing' ? 'null' : '0'}
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono tabular-nums disabled:opacity-50"
+                    />
+                  </label>
+
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted">Timestamp (ISO UTC)</span>
+                      {asOf && (
+                        <button
+                          type="button"
+                          onClick={() => setManualTimestamp(asOf)}
+                          className="text-[11px] text-accent hover:underline"
+                        >
+                          Use as_of
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="text"
+                      value={manualTimestamp}
+                      onChange={(e) => setManualTimestamp(e.target.value)}
+                      placeholder="2026-12-10T09:00:00.000Z"
+                      className="w-full rounded border border-border-strong bg-surface-2 px-2 py-1.5 text-text font-mono text-[11px]"
+                    />
+                  </div>
+                </div>
+
+                {manualError && (
+                  <div
+                    role="alert"
+                    className="rounded border border-risk-high-border bg-risk-high-bg/40 px-2.5 py-1.5 text-xs text-risk-high-text"
+                  >
+                    {manualError}
+                  </div>
+                )}
+
+                {manualResult && (
+                  <div className="rounded border border-emerald-500/50 bg-emerald-950/40 px-2.5 py-2 text-xs text-emerald-100">
+                    Ingested <span className="font-mono">{manualResult.event.event_id}</span> ·
+                    state: <strong>{manualResult.reading_state}</strong> · zone risk:{' '}
+                    <strong className="font-mono tabular-nums">
+                      {manualResult.zone_state.risk_score}
+                    </strong>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={manualBusy}
+                  className="rounded-md border border-border-strong bg-surface-2 hover:bg-surface-3 px-4 py-1.5 font-semibold text-text disabled:opacity-50"
+                >
+                  {manualBusy ? 'Sending...' : 'Ingest Event'}
+                </button>
+              </form>
+            </div>
+          </details>
+        </div>
+      </div>
     </div>
   );
 }

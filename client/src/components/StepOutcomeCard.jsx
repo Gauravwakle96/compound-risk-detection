@@ -13,7 +13,7 @@ const OUTCOME_STYLES = {
     classes: 'border-amber-500/60 bg-amber-950/60 text-amber-200',
   },
   duplicate: {
-    label: 'Duplicate (HTTP 409)',
+    label: 'Duplicate ignored (HTTP 409)',
     classes: 'border-sky-500/60 bg-sky-950/60 text-sky-200',
   },
   invalid: {
@@ -22,7 +22,12 @@ const OUTCOME_STYLES = {
   },
 };
 
-export default function StepOutcomeCard({ result, isLatest = false, onNavigate }) {
+export default function StepOutcomeCard({
+  result,
+  presenterHint = null,
+  isLatest = false,
+  onNavigate,
+}) {
   const outcomeCfg = OUTCOME_STYLES[result.outcome] || OUTCOME_STYLES.accepted;
   const ac = result.alerts_changed || { type: 'none' };
   const zs = result.zone_state;
@@ -30,7 +35,7 @@ export default function StepOutcomeCard({ result, isLatest = false, onNavigate }
 
   return (
     <article
-      className={`rounded-lg border p-3.5 space-y-3 ${
+      className={`rounded-lg border p-3 space-y-2 ${
         isLatest
           ? 'border-accent/60 bg-surface'
           : 'border-border bg-surface/80'
@@ -46,7 +51,6 @@ export default function StepOutcomeCard({ result, isLatest = false, onNavigate }
           >
             {outcomeCfg.label}
           </span>
-          {result.outcome === 'late' && <StatusChip variant="late" />}
         </div>
 
         {evt && (
@@ -59,6 +63,15 @@ export default function StepOutcomeCard({ result, isLatest = false, onNavigate }
       {result.error?.message && (
         <div className="rounded border border-sky-500/40 bg-sky-950/30 px-2.5 py-1.5 text-xs text-sky-100">
           {result.error.message}
+        </div>
+      )}
+
+      {presenterHint && (
+        <div className="rounded border border-border bg-surface-2/80 px-2.5 py-1.5 text-[11px] text-slate-200">
+          <span className="font-semibold uppercase tracking-wider text-accent mr-1.5">
+            Presenter hint:
+          </span>
+          {presenterHint}
         </div>
       )}
 

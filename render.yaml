@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: compound-risk-monitor
+    runtime: node
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ENABLE_RESET
+        value: "true"
+      - key: DB_PATH
+        value: ./data/app.db

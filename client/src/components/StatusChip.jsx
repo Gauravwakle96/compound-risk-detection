@@ -7,11 +7,11 @@ import {
 } from './Icons.jsx';
 
 const VARIANT_MAP = {
-  // Evidence states
+  // Evidence states: neutral outline for active; colour only for exceptions
   active: {
     label: 'Active',
-    classes: 'bg-rose-950/70 text-rose-200 border-rose-500/60',
-    Icon: AlertTriangleIcon,
+    classes: 'bg-transparent text-slate-200 border-border-strong',
+    Icon: ActivityIcon,
   },
   resolved: {
     label: 'Resolved',
@@ -20,12 +20,12 @@ const VARIANT_MAP = {
   },
   expired: {
     label: 'Expired',
-    classes: 'bg-slate-800 text-slate-300 border-slate-600',
+    classes: 'bg-slate-800/80 text-slate-300 border-slate-600',
     Icon: ClockIcon,
   },
   superseded: {
     label: 'Superseded (replaced by newer reading)',
-    classes: 'bg-sky-950/70 text-sky-200 border-sky-500/50',
+    classes: 'bg-violet-950/50 text-violet-200 border-violet-400/50',
     Icon: ActivityIcon,
   },
   // Late tag
@@ -56,6 +56,11 @@ const VARIANT_MAP = {
     Icon: ClockIcon,
   },
   // Alert lifecycle statuses
+  alert_active: {
+    label: 'Open',
+    classes: 'bg-sky-950/40 text-sky-200 border-sky-500/40',
+    Icon: AlertTriangleIcon,
+  },
   acknowledged: {
     label: 'Acknowledged',
     classes: 'bg-sky-950/70 text-sky-200 border-sky-500/60',

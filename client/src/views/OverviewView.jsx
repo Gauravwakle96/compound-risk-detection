@@ -1,5 +1,6 @@
 import RecentEventsTable from '../components/RecentEventsTable.jsx';
 import RiskBadge from '../components/RiskBadge.jsx';
+import RiskDistributionChart from '../components/RiskDistributionChart.jsx';
 import StatusChip from '../components/StatusChip.jsx';
 import ZoneCard from '../components/ZoneCard.jsx';
 
@@ -57,7 +58,7 @@ export default function OverviewView({ state, loading, onNavigate }) {
         </div>
       )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div className="rounded-lg border border-border bg-surface p-3.5">
           <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
             Open Incidents
@@ -110,22 +111,6 @@ export default function OverviewView({ state, loading, onNavigate }) {
             <span className="text-rose-300">{ingest.invalid} inv</span>
           </div>
         </div>
-
-        <div className="rounded-lg border border-border bg-surface p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
-            Highest Zone Risk
-          </div>
-          <div className="mt-1.5">
-            {zones.length > 0 ? (
-              (() => {
-                const top = [...zones].sort((a, b) => b.risk_score - a.risk_score)[0];
-                return <RiskBadge level={top.risk_level} score={top.risk_score} compact />;
-              })()
-            ) : (
-              <span className="text-xs text-muted">—</span>
-            )}
-          </div>
-        </div>
       </div>
 
       {openAlerts.length > 0 && (
@@ -156,7 +141,7 @@ export default function OverviewView({ state, loading, onNavigate }) {
                       {alert.alert_id}
                     </span>
                     <span className="font-mono text-xs text-text">{alert.zone_id}</span>
-                    <StatusChip variant={alert.status} />
+                    <StatusChip variant={alert.status === 'active' ? 'alert_active' : alert.status} />
                   </div>
                   <div className="text-[11px] text-muted">
                     {alert.compound_active
@@ -185,6 +170,8 @@ export default function OverviewView({ state, loading, onNavigate }) {
           );
         })}
       </div>
+
+      <RiskDistributionChart zones={zones} />
 
       <RecentEventsTable events={state?.recent_events || []} asOf={state?.as_of} />
     </div>

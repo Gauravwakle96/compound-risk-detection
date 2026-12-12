@@ -75,6 +75,7 @@ export default function App({ initialPath, initialState = null }) {
           <IncidentsView
             state={state}
             loading={loading}
+            windowMinutes={windowMinutes}
             selectedAlertId={route.alertId}
             onNavigate={navigate}
             onRefreshState={loadState}
@@ -83,6 +84,7 @@ export default function App({ initialPath, initialState = null }) {
         {route.view === 'simulator' && (
           <SimulatorView
             asOf={state?.as_of ?? null}
+            ingest={state?.ingest ?? null}
             onRefreshState={loadState}
             onNavigate={navigate}
           />

@@ -8,6 +8,7 @@ import { formatUtcClock } from '../utils/format.js';
 export default function IncidentsView({
   state,
   loading,
+  windowMinutes = 30,
   selectedAlertId,
   onNavigate,
   onRefreshState,
@@ -97,7 +98,7 @@ export default function IncidentsView({
                           {alert.zone_id}
                         </span>
                       </div>
-                      <StatusChip variant={alert.status} />
+                      <StatusChip variant={alert.status === 'active' ? 'alert_active' : alert.status} />
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -132,7 +133,8 @@ export default function IncidentsView({
           <IncidentDetail
             alertId={selectedAlertId}
             asOf={state?.as_of}
-            refreshKey={state?.as_of}
+            windowMinutes={windowMinutes}
+            refreshKey={`${state?.as_of ?? 'none'}-${windowMinutes}`}
             onStatusChanged={onRefreshState}
           />
         ) : (

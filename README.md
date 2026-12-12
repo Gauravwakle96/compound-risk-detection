@@ -7,6 +7,38 @@
 
 Monorepo scaffold for the Compound Risk Monitor (HackStack Round II · AI-01). See [`docs/SPEC.md`](docs/SPEC.md) for the full specification.
 
+## Running Locally
+
+- Development (Express API on `:3000` + Vite dev server on `:5173` with `/api` proxy): `npm run dev`
+- Production bundle served by Express: `npm run build && npm start`
+- Test suites (`server` + `client`): `npm test`
+- Live E2E check against a running server (`BASE_URL`, defaults to `http://localhost:3000`): `npm run verify:live`
+
+## Deploy on Render
+
+This repository includes [`render.yaml`](render.yaml) and [`.node-version`](.node-version) for deploying a single combined Express + static Vite web service on Render:
+
+1. Push the repository to GitHub, then create a new **Blueprint** (or **Web Service**) in Render connected to the repo.
+2. Render uses [`render.yaml`](render.yaml):
+   - **Runtime**: `node`
+   - **Build command**: `npm install && npm run build`
+   - **Start command**: `npm start` (Express binds `0.0.0.0` on `process.env.PORT` and serves `client/dist`)
+   - **Health check path**: `/api/health`
+3. **Environment variables** configured in `render.yaml`:
+   - `NODE_VERSION=24` (matches `engines.node >=24 <25` and `.node-version`)
+   - `ENABLE_RESET=true`
+   - `DB_PATH=./data/app.db`
+4. **Free-tier cold starts & persistence**: On Render's free tier, inactive services spin down and the first request after idle typically takes **30–60 seconds** to wake up. Because no persistent disk is attached, SQLite data resets whenever the service restarts or redeploys.
+5. Verify a live deployment from PowerShell:
+   ```powershell
+   $env:BASE_URL="https://your-app.onrender.com"; npm run verify:live
+   ```
+
+## Honest Limits
+
+- **Single shared demo state; concurrent users interfere.** `POST /api/simulator/start` resets the shared SQLite store for all connected clients/tabs, and there is no multi-tenant isolation or authentication.
+- All telemetry, baselines, and playbooks are synthetic/illustrative (`SIMULATED DATA · SYNTHETIC EVENTS`).
+
 ## Stack & Credits
 
 | Name | Purpose | Licence |

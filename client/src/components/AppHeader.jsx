@@ -20,8 +20,8 @@ export default function AppHeader({
   onDismissError,
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+    <header className="border-b border-border bg-surface">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
             <a

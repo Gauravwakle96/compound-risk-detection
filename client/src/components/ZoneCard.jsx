@@ -97,11 +97,18 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
                     <span className="font-medium text-slate-200">
                       {formatCategoryLabel(category)}
                     </span>
-                    {feed.reasons && feed.reasons.length > 0 && feed.status !== 'ok' && (
-                      <span className="text-[11px] text-muted truncate">
-                        ({feed.reasons.join(' + ')})
-                      </span>
-                    )}
+                    {feed.reasons &&
+                      feed.reasons.length > 0 &&
+                      feed.status !== 'ok' &&
+                      !(
+                        feed.status === 'missing' &&
+                        feed.reasons.length === 1 &&
+                        feed.reasons[0] === 'missing'
+                      ) && (
+                        <span className="text-[11px] text-muted truncate">
+                          ({feed.reasons.join(' + ')})
+                        </span>
+                      )}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="font-mono tabular-nums text-[11px] text-muted">

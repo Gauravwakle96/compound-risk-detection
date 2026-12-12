@@ -3,12 +3,13 @@ import { fetchAlertDetail, updateAlertStatus } from '../api/client.js';
 import {
   formatAgeFromAsOf,
   formatApiError,
-  formatCategoryLabel,
   formatReadingValue,
   formatSignalLabel,
   formatUtcClock,
 } from '../utils/format.js';
+import CategoryChip from './CategoryChip.jsx';
 import ConfidenceMeter from './ConfidenceMeter.jsx';
+import EvidenceTimeline from './EvidenceTimeline.jsx';
 import { AlertTriangleIcon, CheckCircleIcon } from './Icons.jsx';
 import RiskBadge from './RiskBadge.jsx';
 import StatusChip from './StatusChip.jsx';
@@ -27,16 +28,26 @@ const ALLOWED_TRANSITIONS = {
   closed: [],
 };
 
-export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChanged }) {
+export default function IncidentDetail({
+  alertId,
+  asOf,
+  windowMinutes = 30,
+  refreshKey,
+  onStatusChanged,
+}) {
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
   const [note, setNote] = useState('');
+  const [noteExpanded, setNoteExpanded] = useState(false);
+  const [confirmingClose, setConfirmingClose] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [actionError, setActionError] = useState(null);
 
   useEffect(() => {
     setNote('');
+    setNoteExpanded(false);
+    setConfirmingClose(false);
     setActionError(null);
   }, [alertId]);
 
@@ -55,7 +66,11 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
       })
       .catch((err) => {
         if (!cancelled) {
-          setLoadError(formatApiError(err, 'Unable to load incident details.'));
+          if (err?.status === 404 || err?.code === 'NOT_FOUND') {
+            setLoadError('This incident no longer exists (demo data resets on restart).');
+          } else {
+            setLoadError(formatApiError(err, 'Unable to load incident details.'));
+          }
           setLoading(false);
         }
       });
@@ -76,6 +91,8 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
       });
       setDetail(updated);
       setNote('');
+      setNoteExpanded(false);
+      setConfirmingClose(false);
       if (onStatusChanged) onStatusChanged();
     } catch (err) {
       setActionError(formatApiError(err, 'Failed to update incident status.'));
@@ -131,7 +148,7 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
               <span className="font-mono text-xs rounded border border-border bg-surface-2 px-2 py-0.5 text-text">
                 {detail.zone_id}
               </span>
-              <StatusChip variant={detail.status} />
+              <StatusChip variant={detail.status === 'active' ? 'alert_active' : detail.status} />
             </div>
             <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted font-mono tabular-nums">
               <span>Created: {formatUtcClock(detail.created_asof)}</span>
@@ -162,15 +179,11 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
           {detail.explanation?.parts?.length > 0 && (
             <div className="flex flex-wrap gap-1.5 pt-1">
               {detail.explanation.parts.map((part, idx) => (
-                <span
+                <CategoryChip
                   key={`${part.signal_type}-${part.machine_id}-${idx}`}
-                  className="inline-flex items-center gap-1 rounded border border-border-strong bg-surface px-2 py-0.5 text-[11px] text-slate-200"
-                >
-                  <span className="capitalize text-accent">{part.category}</span>
-                  <span>·</span>
-                  <span>{formatSignalLabel(part.signal_type)}</span>
-                  <span className="font-mono text-muted">({part.machine_id})</span>
-                </span>
+                  category={part.category}
+                  suffix={`· ${formatSignalLabel(part.signal_type)} (${part.machine_id})`}
+                />
               ))}
             </div>
           )}
@@ -213,31 +226,83 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
           <div className="space-y-3">
             <label className="block space-y-1">
               <span className="text-xs text-muted">Supervisor Note (optional)</span>
-              <textarea
-                rows={2}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                disabled={submitting}
-                placeholder="Record inspection findings, field verification, or closure rationale..."
-                className="w-full rounded-md border border-border-strong bg-surface-2 px-3 py-2 text-xs text-text placeholder:text-muted/70 disabled:opacity-60"
-              />
+              {noteExpanded || note ? (
+                <textarea
+                  rows={3}
+                  autoFocus={noteExpanded && !note}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  onBlur={() => {
+                    if (!note.trim()) setNoteExpanded(false);
+                  }}
+                  disabled={submitting}
+                  placeholder="Record inspection findings, field verification, or closure rationale..."
+                  className="w-full rounded-md border border-border-strong bg-surface-2 px-3 py-2 text-xs text-text placeholder:text-muted/70 disabled:opacity-60"
+                />
+              ) : (
+                <input
+                  type="text"
+                  value={note}
+                  onFocus={() => setNoteExpanded(true)}
+                  onChange={(e) => setNote(e.target.value)}
+                  disabled={submitting}
+                  placeholder="Add an optional supervisor note..."
+                  className="w-full rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs text-text placeholder:text-muted/70 disabled:opacity-60"
+                />
+              )}
             </label>
             <div className="flex flex-wrap items-center gap-2">
-              {transitions.map((t) => (
-                <button
-                  key={t.status}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => handleTransition(t.status)}
-                  className={`rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
-                    t.status === 'closed'
-                      ? 'border-emerald-500/60 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900/70'
-                      : 'border-accent/60 bg-accent-bg text-sky-100 hover:bg-accent-bg/80'
-                  }`}
-                >
-                  {submitting ? 'Updating...' : t.label}
-                </button>
-              ))}
+              {transitions.map((t) => {
+                if (t.status === 'closed') {
+                  return confirmingClose ? (
+                    <div
+                      key="closed-confirm"
+                      className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-500/60 bg-emerald-950/30 px-3 py-1.5 text-xs"
+                    >
+                      <span className="text-emerald-100 font-medium">
+                        Close this incident? This cannot be undone.
+                      </span>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleTransition('closed')}
+                        className="rounded border border-emerald-400/60 bg-emerald-900/70 px-2.5 py-1 font-semibold text-emerald-50 hover:bg-emerald-800/80 disabled:opacity-50"
+                      >
+                        {submitting ? 'Closing...' : 'Confirm Close'}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => setConfirmingClose(false)}
+                        className="rounded border border-border-strong bg-surface-2 px-2.5 py-1 font-medium text-muted hover:text-text disabled:opacity-50"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      key={t.status}
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => setConfirmingClose(true)}
+                      className="rounded-md border border-emerald-500/60 bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-900/70 disabled:opacity-50"
+                    >
+                      {t.label}
+                    </button>
+                  );
+                }
+                return (
+                  <button
+                    key={t.status}
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => handleTransition(t.status)}
+                    className="rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80 disabled:opacity-50"
+                  >
+                    {submitting ? 'Updating...' : t.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : (
@@ -246,6 +311,12 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
           </p>
         )}
       </section>
+
+      <EvidenceTimeline
+        evidence={detail.evidence || []}
+        asOf={effectiveAsOf}
+        windowMinutes={windowMinutes}
+      />
 
       <section className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
@@ -278,12 +349,13 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
                       {row.is_late && <StatusChip variant="late" />}
                     </div>
                   </td>
-                  <td className="py-2 px-3">
+                  <td className="py-2 px-3 space-y-1">
                     <div className="font-medium text-text">
                       {formatSignalLabel(row.signal_type)}
                     </div>
-                    <div className="text-[11px] text-muted capitalize">
-                      {row.category} · quality: {row.data_quality}
+                    <div className="flex items-center gap-1.5 text-[11px] text-muted">
+                      <CategoryChip category={row.category} />
+                      <span>quality: {row.data_quality}</span>
                     </div>
                   </td>
                   <td className="py-2 px-3 font-mono text-text whitespace-nowrap">
@@ -331,9 +403,7 @@ export default function IncidentDetail({ alertId, asOf, refreshKey, onStatusChan
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="font-semibold text-text">
-                      {formatCategoryLabel(cf.category)}
-                    </span>
+                    <CategoryChip category={cf.category} />
                     <StatusChip variant={cf.status} />
                   </div>
                   <span className="font-mono tabular-nums font-semibold text-muted">
