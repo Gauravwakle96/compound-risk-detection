@@ -9,6 +9,10 @@ Monorepo scaffold for the Compound Risk Monitor (HackStack Round II · AI-01). S
 
 ## Running Locally
 
+### Install
+
+The root [`.npmrc`](.npmrc) sets `ignore-scripts=true` deliberately: `better-sqlite3` ships prebuilt native binaries, so `npm install` / `npm ci` does not need `node-gyp` or a C++ build toolchain. Explicit lifecycle scripts (`npm start`, `npm test`, `npm run build`) still run normally.
+
 - Development (Express API on `:3000` + Vite dev server on `:5173` with `/api` proxy): `npm run dev`
 - Production bundle served by Express: `npm run build && npm start`
 - Test suites (`server` + `client`): `npm test`
@@ -16,12 +20,21 @@ Monorepo scaffold for the Compound Risk Monitor (HackStack Round II · AI-01). S
 
 ## Deploy on Render
 
+### Deploy Checklist
+
+1. Make sure the GitHub repository visibility is **Public**.
+2. Create a new **Blueprint** in Render connected to the repo (applies [`render.yaml`](render.yaml)).
+3. Once live, verify all endpoints against the deployed URL:
+   ```powershell
+   $env:BASE_URL="https://your-app.onrender.com"; npm run verify:live
+   ```
+
 This repository includes [`render.yaml`](render.yaml) and [`.node-version`](.node-version) for deploying a single combined Express + static Vite web service on Render:
 
 1. Push the repository to GitHub, then create a new **Blueprint** (or **Web Service**) in Render connected to the repo.
 2. Render uses [`render.yaml`](render.yaml):
    - **Runtime**: `node`
-   - **Build command**: `npm install && npm run build`
+   - **Build command**: `npm ci && npm run build`
    - **Start command**: `npm start` (Express binds `0.0.0.0` on `process.env.PORT` and serves `client/dist`)
    - **Health check path**: `/api/health`
 3. **Environment variables** configured in `render.yaml`:
@@ -29,10 +42,6 @@ This repository includes [`render.yaml`](render.yaml) and [`.node-version`](.nod
    - `ENABLE_RESET=true`
    - `DB_PATH=./data/app.db`
 4. **Free-tier cold starts & persistence**: On Render's free tier, inactive services spin down and the first request after idle typically takes **30–60 seconds** to wake up. Because no persistent disk is attached, SQLite data resets whenever the service restarts or redeploys.
-5. Verify a live deployment from PowerShell:
-   ```powershell
-   $env:BASE_URL="https://your-app.onrender.com"; npm run verify:live
-   ```
 
 ## Honest Limits
 

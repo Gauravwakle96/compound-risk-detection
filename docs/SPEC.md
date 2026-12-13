@@ -138,7 +138,7 @@ Playback pacing belongs to the client. The server holds only the scenario base t
 - `alert.combined_zone.json` = that alert's detail. created_asof 09:01:30Z, updated_asof 09:03:00Z. History: "created" at 09:01:30Z (risk 70, confidence 75), then "score_updated" at 09:03:00Z (risk 70→100, confidence 75→100). 3 evidence rows, all "active". confidence_factors all "ok". `recommendations` must be produced by the R7 algorithm from the rules actually written in `shared/playbook.json`.
 
 ## 8. Tech rules
-Node 20, ESM, Express, better-sqlite3, Vitest, supertest. React + Vite + Tailwind + Recharts. One deployable service (Express serves `client/dist`). No auth, no WebSockets (poll `/api/state` every 2 s), no ORM. The engine is pure and deterministic. Secrets via environment variables only. Credit every library in the README. Commit early and often (fresh-work rule).
+Node 24 (matches the dev machine and Render's default; pinned by `engines` `>=24 <25`, `.node-version` 24 and `NODE_VERSION` 24 in `render.yaml`), ESM, Express, better-sqlite3, Vitest, supertest. React + Vite + Tailwind + Recharts. One deployable service (Express serves `client/dist`). No auth, no WebSockets (poll `/api/state` every 2 s), no ORM. The engine is pure and deterministic. Secrets via environment variables only. Credit every library in the README. Commit early and often (fresh-work rule).
 
 ## 9. Rulings (these resolve earlier ambiguities; the body above is already consistent with them)
 - **R1 reading_state domain** is normal | watch | anomaly | missing. A null value (data_quality 'missing') gets reading_state 'missing', z_score null, and is never appended to a baseline.

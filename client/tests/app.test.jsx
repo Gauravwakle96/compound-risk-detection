@@ -195,6 +195,36 @@ describe('Compound Risk Monitor client', () => {
     expect(timelineInsideHtml).toContain('outside window');
     expect(timelineInsideHtml).toContain('Expired');
     expect(timelineInsideHtml).toContain('Late');
+
+    // Event exactly on window boundary (asOf - 5m = 09:03:00Z) must align with marker left%
+    const boundaryHtml = renderToStaticMarkup(
+      <EvidenceTimeline
+        evidence={[
+          {
+            event_id: 'evt_old',
+            category: 'equipment',
+            signal_type: 'vibration',
+            state: 'expired',
+            is_late: false,
+            timestamp: '2026-12-10T09:00:00.000Z',
+          },
+          {
+            event_id: 'evt_bound',
+            category: 'environmental',
+            signal_type: 'ambient_temperature',
+            state: 'resolved',
+            is_late: false,
+            timestamp: '2026-12-10T09:03:00.000Z',
+          },
+        ]}
+        asOf="2026-12-10T09:08:00.000Z"
+        windowMinutes={5}
+      />
+    );
+    const markerLeft = boundaryHtml.match(/data-testid="window-start-marker"[^>]*style="left:([^"]+)"/)?.[1];
+    expect(markerLeft).toBeTruthy();
+    expect(boundaryHtml).toContain(`style="left:${markerLeft}"`);
+
     expect(chartHtml).toContain('Score Composition by Zone');
     expect(getScenarioMeta('late_and_duplicate').stepHints).toHaveLength(4);
   });

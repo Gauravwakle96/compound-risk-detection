@@ -55,13 +55,12 @@ export default function EvidenceTimeline({ evidence = [], asOf, windowMinutes = 
   const windowMarkerInside = windowStartMs >= domainStartMs && windowStartMs <= domainEndMs;
   const windowExtendsBeforeAxis = windowStartMs < domainStartMs;
 
+  // Unclamped 0..100 mapping so boundary events (ms === windowStartMs) sit centered on the marker line
   const toPct = (ms) =>
-    Math.max(2, Math.min(98, ((ms - domainStartMs) / totalSpanMs) * 100));
+    Math.max(0, Math.min(100, ((ms - domainStartMs) / totalSpanMs) * 100));
 
-  const shadeLeftPct = windowMarkerInside
-    ? ((windowStartMs - domainStartMs) / totalSpanMs) * 100
-    : 0;
-  const shadeWidthPct = Math.max(2, 100 - shadeLeftPct);
+  const shadeLeftPct = windowMarkerInside ? toPct(windowStartMs) : 0;
+  const shadeWidthPct = Math.max(0, 100 - shadeLeftPct);
   const ticks = buildMinuteTicks(domainStartMs, domainEndMs);
 
   return (
@@ -90,97 +89,116 @@ export default function EvidenceTimeline({ evidence = [], asOf, windowMinutes = 
         </div>
       </div>
 
-      <div className="relative rounded-md border border-border bg-surface-2 px-3 pt-7 pb-3 overflow-hidden">
-        {/* Shaded active correlation window */}
-        <div
-          data-testid="shaded-window"
-          className="absolute top-0 bottom-0 bg-accent/10 pointer-events-none"
-          style={{
-            left: `${shadeLeftPct}%`,
-            width: `${shadeWidthPct}%`,
-          }}
-        />
-
-        {/* Vertical window start marker ONLY when it falls inside the axis */}
-        {windowMarkerInside && (
-          <div
-            data-testid="window-start-marker"
-            className="absolute top-0 bottom-0 border-l-2 border-dashed border-accent pointer-events-none z-10"
-            style={{ left: `${shadeLeftPct}%` }}
-          >
-            <span className="absolute top-1.5 left-1.5 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-accent whitespace-nowrap border border-accent/40">
-              Window start (-{windowMinutes}m)
-            </span>
+      <div className="rounded-md border border-border bg-surface-2 px-3 py-3 overflow-hidden">
+        <div className="flex items-stretch gap-3">
+          {/* Category lane labels on the left */}
+          <div className="w-24 shrink-0 pt-7 pb-6 flex flex-col justify-between gap-2.5">
+            {CATEGORIES.map((category) => (
+              <div
+                key={category}
+                className={`h-6 flex items-center text-[11px] font-medium ${CATEGORY_THEME[category].textClass}`}
+              >
+                {formatCategoryLabel(category)}
+              </div>
+            ))}
           </div>
-        )}
 
-        {/* Left-edge note when window extends before the zoomed axis */}
-        {windowExtendsBeforeAxis && (
-          <div className="absolute top-1.5 left-2.5 text-[10px] font-medium text-accent/90 whitespace-nowrap pointer-events-none">
-            ← window extends {windowMinutes} min back
-          </div>
-        )}
+          {/* Shared coordinate plot area so shading, marker, dots, and ticks align identically */}
+          <div className="relative flex-1 min-w-0 pl-2 pr-8 pt-7 pb-1">
+            <div className="relative">
+              {/* Shaded active correlation window */}
+              <div
+                data-testid="shaded-window"
+                className="absolute -top-7 bottom-5 bg-accent/10 pointer-events-none"
+                style={{
+                  left: `${shadeLeftPct}%`,
+                  width: `${shadeWidthPct}%`,
+                }}
+              />
 
-        {/* 3 non-overlapping horizontal category lanes */}
-        <div className="relative space-y-2.5 py-1">
-          {CATEGORIES.map((category) => {
-            const catItems = evidence.filter((item) => item.category === category);
-            const theme = CATEGORY_THEME[category];
+              {/* Vertical window start marker ONLY when it falls inside the axis */}
+              {windowMarkerInside && (
+                <div
+                  data-testid="window-start-marker"
+                  className="absolute -top-7 bottom-5 border-l-2 border-dashed border-accent pointer-events-none z-10"
+                  style={{ left: `${shadeLeftPct}%` }}
+                >
+                  <span className="absolute top-1 left-1.5 rounded bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-accent whitespace-nowrap border border-accent/40">
+                    Window start (-{windowMinutes}m)
+                  </span>
+                </div>
+              )}
 
-            return (
-              <div key={category} className="relative h-6 flex items-center">
-                <div className="w-full h-px bg-border-strong/70" />
-                {catItems.map((item) => {
-                  const ms = Date.parse(item.timestamp);
-                  const leftPct = Number.isFinite(ms) ? toPct(ms) : 50;
-                  const outsideWindow = Number.isFinite(ms) && ms < windowStartMs;
-                  const idx = evidence.findIndex((e) => e.event_id === item.event_id) + 1;
-                  const isDimmed =
-                    outsideWindow || item.state === 'expired' || item.state === 'resolved';
+              {/* Left-edge note when window extends before the zoomed axis */}
+              {windowExtendsBeforeAxis && (
+                <div className="absolute -top-5.5 left-0 text-[10px] font-medium text-accent/90 whitespace-nowrap pointer-events-none">
+                  ← window extends {windowMinutes} min back
+                </div>
+              )}
+
+              {/* 3 non-overlapping horizontal category lanes */}
+              <div className="relative space-y-2.5 py-1">
+                {CATEGORIES.map((category) => {
+                  const catItems = evidence.filter((item) => item.category === category);
+                  const theme = CATEGORY_THEME[category];
 
                   return (
-                    <div
-                      key={item.event_id}
-                      title={`${formatSignalLabel(item.signal_type)} (${item.state}${outsideWindow ? ', outside window' : ''}) · ${formatUtcTimeShort(item.timestamp)}`}
-                      style={{ left: `${leftPct}%` }}
-                      className="absolute -translate-x-1/2 flex items-center gap-1 z-10"
-                    >
-                      <span
-                        className={`w-3.5 h-3.5 rounded-full border-2 shadow ${theme.dotClass} ${
-                          outsideWindow ? 'ring-2 ring-slate-500/70 ring-offset-1 ring-offset-surface-2' : ''
-                        } ${isDimmed ? 'opacity-55' : ''}`}
-                      />
-                      <span
-                        className={`font-mono text-[10px] px-1 rounded whitespace-nowrap border ${
-                          outsideWindow
-                            ? 'bg-slate-900/90 text-slate-400 border-slate-600 border-dashed'
-                            : 'bg-surface/95 text-slate-100 border-border'
-                        }`}
-                      >
-                        #{idx}
-                      </span>
+                    <div key={category} className="relative h-6 flex items-center">
+                      <div className="w-full h-px bg-border-strong/70" />
+                      {catItems.map((item) => {
+                        const ms = Date.parse(item.timestamp);
+                        const leftPct = Number.isFinite(ms) ? toPct(ms) : 50;
+                        const outsideWindow = Number.isFinite(ms) && ms < windowStartMs;
+                        const idx = evidence.findIndex((e) => e.event_id === item.event_id) + 1;
+                        const isDimmed =
+                          outsideWindow || item.state === 'expired' || item.state === 'resolved';
+
+                        return (
+                          <div
+                            key={item.event_id}
+                            title={`${formatSignalLabel(item.signal_type)} (${item.state}${outsideWindow ? ', outside window' : ''}) · ${formatUtcTimeShort(item.timestamp)}`}
+                            style={{ left: `${leftPct}%` }}
+                            className="absolute -translate-x-1/2 flex items-center z-10"
+                          >
+                            <span
+                              className={`w-3.5 h-3.5 rounded-full border-2 shadow ${theme.dotClass} ${
+                                outsideWindow ? 'ring-2 ring-slate-500/70 ring-offset-1 ring-offset-surface-2' : ''
+                              } ${isDimmed ? 'opacity-55' : ''}`}
+                            />
+                            <span
+                              className={`absolute left-full ml-1 font-mono text-[10px] px-1 rounded whitespace-nowrap border ${
+                                outsideWindow
+                                  ? 'bg-slate-900/90 text-slate-400 border-slate-600 border-dashed'
+                                  : 'bg-surface/95 text-slate-100 border-border'
+                              }`}
+                            >
+                              #{idx}
+                            </span>
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}
               </div>
-            );
-          })}
-        </div>
 
-        {/* Minute ticks */}
-        <div className="relative h-5 mt-1 border-t border-border/60">
-          {ticks.map((t) => (
-            <div
-              key={t.key}
-              style={{ left: `${t.pct}%` }}
-              className="absolute top-0 -translate-x-1/2 flex flex-col items-center"
-            >
-              <span className="h-1.5 w-px bg-border-strong" />
-              <span className="font-mono tabular-nums text-[10px] text-muted whitespace-nowrap">
-                {t.label}
-              </span>
+              {/* Minute ticks */}
+              <div className="relative h-5 mt-1 border-t border-border/60">
+                {ticks.map((t) => (
+                  <div
+                    key={t.key}
+                    style={{ left: `${t.pct}%` }}
+                    className="absolute top-0 -translate-x-1/2 flex flex-col items-center"
+                  >
+                    <span className="h-1.5 w-px bg-border-strong" />
+                    <span className="font-mono tabular-nums text-[10px] text-muted whitespace-nowrap">
+                      {t.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-          ))}
+          </div>
         </div>
       </div>
 
