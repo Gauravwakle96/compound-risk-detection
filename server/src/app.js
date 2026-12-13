@@ -12,7 +12,13 @@ import { createStateRouter } from './routes/state.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CLIENT_DIST = path.resolve(__dirname, '../../client/dist');
 
-export function createApp({ db = null, clientDistPath = DEFAULT_CLIENT_DIST, onAccepted } = {}) {
+export function createApp({
+  db = null,
+  clientDistDir,
+  clientDistPath = DEFAULT_CLIENT_DIST,
+  onAccepted,
+} = {}) {
+  const resolvedClientDist = clientDistDir ?? clientDistPath;
   const app = express();
 
   app.use(express.json());
@@ -51,10 +57,10 @@ export function createApp({ db = null, clientDistPath = DEFAULT_CLIENT_DIST, onA
     next(err);
   });
 
-  if (fs.existsSync(clientDistPath)) {
-    app.use(express.static(clientDistPath));
+  if (resolvedClientDist && fs.existsSync(resolvedClientDist)) {
+    app.use(express.static(resolvedClientDist));
     app.get('*', (_req, res) => {
-      res.sendFile(path.join(clientDistPath, 'index.html'));
+      res.sendFile(path.join(resolvedClientDist, 'index.html'));
     });
   }
 

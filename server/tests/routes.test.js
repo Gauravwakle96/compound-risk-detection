@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import request from 'supertest';
@@ -497,10 +498,45 @@ describe('HTTP API routes (state, alerts, config, simulator, reset, SPA fallback
       expect(stateAfter.body.alerts).toEqual([]);
     });
 
-    it('GET non-/api path serves SPA fallback HTML', async () => {
-      const res = await request(app).get('/alerts/alt_12345678');
-      expect(res.status).toBe(200);
-      expect(res.headers['content-type']).toMatch(/html/);
+    it('GET non-/api path serves SPA fallback HTML and unknown /api path returns JSON 404', async () => {
+      const tmpDist = fs.mkdtempSync(path.join(os.tmpdir(), 'crm-dist-'));
+      fs.writeFileSync(
+        path.join(tmpDist, 'index.html'),
+        '<!doctype html><html><body><div id="root"></div></body></html>'
+      );
+      const localDb = openDb(':memory:');
+      const spaApp = createApp({ db: localDb, clientDistDir: tmpDist });
+
+      try {
+        const res = await request(spaApp).get('/incidents/alt_12345678');
+        expect(res.status).toBe(200);
+        expect(res.headers['content-type']).toMatch(/html/);
+
+        const api404 = await request(spaApp).get('/api/does-not-exist');
+        expect(api404.status).toBe(404);
+        expect(api404.body).toEqual({
+          error: {
+            code: 'NOT_FOUND',
+            message: expect.any(String),
+          },
+        });
+      } finally {
+        localDb.close();
+        fs.rmSync(tmpDist, { recursive: true, force: true });
+      }
+    });
+
+    it('when clientDistDir does not exist, GET / returns 404 without crashing', async () => {
+      const missingDist = path.join(os.tmpdir(), `crm-missing-${Date.now()}`);
+      const localDb = openDb(':memory:');
+      const noDistApp = createApp({ db: localDb, clientDistDir: missingDist });
+
+      try {
+        const res = await request(noDistApp).get('/');
+        expect(res.status).toBe(404);
+      } finally {
+        localDb.close();
+      }
     });
   });
 });

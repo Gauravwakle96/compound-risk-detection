@@ -14,8 +14,8 @@ Monorepo scaffold for the Compound Risk Monitor (HackStack Round II · AI-01). S
 The root [`.npmrc`](.npmrc) sets `ignore-scripts=true` deliberately: `better-sqlite3` ships prebuilt native binaries, so `npm install` / `npm ci` does not need `node-gyp` or a C++ build toolchain. Explicit lifecycle scripts (`npm start`, `npm test`, `npm run build`) still run normally.
 
 - Development (Express API on `:3000` + Vite dev server on `:5173` with `/api` proxy): `npm run dev`
-- Production bundle served by Express: `npm run build && npm start`
-- Test suites (`server` + `client`): `npm test`
+- Deploy / CI order: `npm ci` → `npm run build` → `npm start` (Express serves `client/dist`)
+- Test suites (`server` + `client`): `npm test` (works on a fresh clone without running `npm run build` first)
 - Live E2E check against a running server (`BASE_URL`, defaults to `http://localhost:3000`): `npm run verify:live`
 
 ## Deploy on Render
