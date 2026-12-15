@@ -4,7 +4,7 @@ A deterministic monitoring engine and supervisor dashboard that correlates co-oc
 
 **Live demo:** https://compound-risk-monitor.onrender.com (Render free tier: first load after idle typically takes 30–60 seconds)
 
-**Try it in 30 seconds:** open the live demo → *Simulator* → pick **2 · Combined zone** → click **Step** three times (alert appears at 70, escalates to 100) → **Inspect incident**.
+**Try it in 30 seconds:** open the live demo → *Simulator* → pick **2 · Combined zone** → click **Start Scenario** → click **Step** three times (alert appears at 70, escalates to 100) → **Inspect incident**.
 
 > **SIMULATED DATA · SYNTHETIC EVENTS**  
 > All telemetry, baselines, zones, playbooks, and alerts in this application are synthetic and generated for demonstration purposes only. The system never controls machinery, and co-occurrence of abnormal signals warrants inspection rather than establishing causation.
