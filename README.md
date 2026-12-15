@@ -1,5 +1,5 @@
 # Compound Risk Monitor
-
+**Live demo:** https://compound-risk-monitor.onrender.com (free instance: the first load after idle can take about 50 seconds)
 > **SIMULATED DATA · SYNTHETIC EVENTS**  
 > All telemetry, baselines, zones, and alerts in this application are synthetic and generated for demonstration purposes only. This system never controls machinery, and co-occurrence of abnormal signals warrants inspection rather than establishing causation.
 
