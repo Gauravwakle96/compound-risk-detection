@@ -24,11 +24,18 @@ import { getScenarioMeta } from '../utils/scenarioHints.js';
 const ZONE_IDS = Object.keys(ZONES);
 const SIGNAL_IDS = Object.keys(SIGNALS);
 
-export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate }) {
-  const [scenarios, setScenarios] = useState([]);
-  const [loadingScenarios, setLoadingScenarios] = useState(true);
-  const [selectedName, setSelectedName] = useState('');
-  const [session, setSession] = useState(null);
+export default function SimulatorView({
+  asOf,
+  ingest,
+  onRefreshState,
+  onNavigate,
+  initialScenarios = null,
+  initialSession = null,
+}) {
+  const [scenarios, setScenarios] = useState(() => initialScenarios || []);
+  const [loadingScenarios, setLoadingScenarios] = useState(initialScenarios === null);
+  const [selectedName, setSelectedName] = useState(() => initialScenarios?.[0]?.name || '');
+  const [session, setSession] = useState(initialSession);
   const [nextIndex, setNextIndex] = useState(0);
   const [stepLogs, setStepLogs] = useState([]);
   const [busy, setBusy] = useState(false);
@@ -47,6 +54,7 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
   const [manualResult, setManualResult] = useState(null);
 
   useEffect(() => {
+    if (initialScenarios !== null) return undefined;
     let cancelled = false;
     setLoadingScenarios(true);
     fetchScenarios()
@@ -66,7 +74,7 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [initialScenarios]);
 
   useEffect(() => {
     if (!manualTimestamp && asOf) {
@@ -165,6 +173,7 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
   }
 
   const isSelectedStarted = Boolean(session && session.scenario === selectedName);
+  const showStartHint = Boolean(selectedName && !isSelectedStarted);
   const totalSteps = isSelectedStarted
     ? session.steps.length
     : activeScenario?.steps?.length || 0;
@@ -198,9 +207,17 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
               type="button"
               disabled={busy || !selectedName}
               onClick={handleStart}
-              className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80 disabled:opacity-50"
+              className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                showStartHint
+                  ? 'border-sky-300 bg-sky-400 text-slate-950 hover:bg-sky-300 shadow-sm shadow-sky-500/25'
+                  : 'border-accent/60 bg-accent-bg text-sky-100 hover:bg-accent-bg/80'
+              }`}
             >
-              <RotateCcwIcon className="w-3.5 h-3.5" />
+              {isSelectedStarted ? (
+                <RotateCcwIcon className="w-3.5 h-3.5" />
+              ) : (
+                <PlayIcon className="w-3.5 h-3.5" />
+              )}
               {isSelectedStarted ? 'Restart' : 'Start Scenario'}
             </button>
 
@@ -208,7 +225,7 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
               type="button"
               disabled={busy || !isSelectedStarted || completedAll}
               onClick={handleStep}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               <StepForwardIcon className="w-3.5 h-3.5" />
               Step
@@ -218,7 +235,7 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
               type="button"
               disabled={!isSelectedStarted || completedAll}
               onClick={() => setAutoPlay((p) => !p)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-border-strong bg-surface-2 px-3 py-1.5 text-xs font-semibold text-text hover:bg-surface-3 disabled:opacity-45 disabled:cursor-not-allowed"
             >
               {autoPlay ? (
                 <>
@@ -232,6 +249,12 @@ export default function SimulatorView({ asOf, ingest, onRefreshState, onNavigate
                 </>
               )}
             </button>
+
+            {showStartHint && (
+              <span className="text-xs text-sky-200 whitespace-nowrap">
+                Press Start Scenario to begin.
+              </span>
+            )}
           </div>
         </div>
 

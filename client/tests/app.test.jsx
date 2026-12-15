@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import stateCombined from '../../docs/fixtures/state.combined_zone.json';
 import stateSeparate from '../../docs/fixtures/state.separate_zones.json';
+import scenarios from '../../shared/scenarios.json';
 import App from '../src/App.jsx';
 import ConfidenceMeter from '../src/components/ConfidenceMeter.jsx';
 import EvidenceTimeline from '../src/components/EvidenceTimeline.jsx';
@@ -12,6 +13,7 @@ import StepOutcomeCard from '../src/components/StepOutcomeCard.jsx';
 import { parseRoute } from '../src/hooks/useRoute.js';
 import { formatAgeFromAsOf, formatApiError } from '../src/utils/format.js';
 import { getScenarioMeta } from '../src/utils/scenarioHints.js';
+import SimulatorView from '../src/views/SimulatorView.jsx';
 
 describe('Compound Risk Monitor client', () => {
   it('renders initial loading skeleton without crashing', () => {
@@ -242,5 +244,42 @@ describe('Compound Risk Monitor client', () => {
     expect(
       formatApiError({ code: 'VALIDATION_ERROR', message: 'Invalid signal_type' })
     ).toBe('Invalid signal_type');
+  });
+
+  it('highlights Start Scenario as primary with hint when selected scenario is not started', () => {
+    const notStartedHtml = renderToStaticMarkup(
+      <SimulatorView
+        asOf={null}
+        ingest={{ accepted: 0, duplicate: 0, late: 0, invalid: 0 }}
+        onRefreshState={() => {}}
+        onNavigate={() => {}}
+        initialScenarios={scenarios}
+      />
+    );
+    expect(notStartedHtml).toContain('Start Scenario');
+    expect(notStartedHtml).toContain('bg-sky-400');
+    expect(notStartedHtml).toContain('Press Start Scenario to begin.');
+    expect(notStartedHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*?Step<\/button>/);
+    expect(notStartedHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*?Auto-play<\/button>/);
+
+    const startedHtml = renderToStaticMarkup(
+      <SimulatorView
+        asOf="2026-12-10T09:00:00.000Z"
+        ingest={{ accepted: 0, duplicate: 0, late: 0, invalid: 0 }}
+        onRefreshState={() => {}}
+        onNavigate={() => {}}
+        initialScenarios={scenarios}
+        initialSession={{
+          scenario: scenarios[0].name,
+          title: scenarios[0].title,
+          description: scenarios[0].description,
+          base_time: '2026-12-10T09:00:00.000Z',
+          steps: scenarios[0].steps,
+        }}
+      />
+    );
+    expect(startedHtml).toContain('Restart');
+    expect(startedHtml).not.toContain('Press Start Scenario to begin.');
+    expect(startedHtml).not.toContain('bg-sky-400');
   });
 });
