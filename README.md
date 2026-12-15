@@ -4,8 +4,16 @@ A deterministic monitoring engine and supervisor dashboard that correlates co-oc
 
 **Live demo:** https://compound-risk-monitor.onrender.com (Render free tier: first load after idle typically takes 30–60 seconds)
 
+**Try it in 30 seconds:** open the live demo → *Simulator* → pick **2 · Combined zone** → click **Step** three times (alert appears at 70, escalates to 100) → **Inspect incident**.
+
 > **SIMULATED DATA · SYNTHETIC EVENTS**  
 > All telemetry, baselines, zones, playbooks, and alerts in this application are synthetic and generated for demonstration purposes only. The system never controls machinery, and co-occurrence of abnormal signals warrants inspection rather than establishing causation.
+
+### Scenario 2 (`2 · Combined zone`) at a Glance
+
+| Overview (3 zones, compound alert at 100 critical / 100% confidence) | Incident Detail (explanation, timeline, evidence, playbook & history) |
+|---|---|
+| ![Scenario 2 Overview](docs/screenshots/scenario2-overview.png) | ![Scenario 2 Incident Detail](docs/screenshots/scenario2-incident.png) |
 
 ## Why This Matters
 
@@ -95,9 +103,14 @@ The `Simulator` view includes a sticky playback bar, expected-outcome previews, 
 
 ## Honest Limits
 
-- **Single shared demo state; concurrent users interfere.** `POST /api/simulator/start` (and `POST /api/reset` when `ENABLE_RESET=true`) clears and resets the shared SQLite store for all connected clients/tabs, with no authentication or multi-tenant isolation.
-- **Ephemeral Render free-tier storage & cold starts.** No persistent disk is attached in [`render.yaml`](render.yaml), so SQLite data resets on service restart/redeploy and initial requests after idle spin-down take ~30–60 seconds.
-- **Synthetic telemetry and illustrative guidance.** All signals, catalog bounds, baselines, and playbooks are synthetic (`SIMULATED DATA · SYNTHETIC EVENTS`) and are not certified operational safety procedures.
+- **Synthetic data only.** No real plant telemetry was used. Every signal, baseline, zone and incident is generated for demonstration.
+- **Thresholds and weights are illustrative.** The category weights (30/25/30), the +15 correlation bonus, severity scaling and risk bands were chosen for the demo. They are not calibrated against incident data or any safety standard.
+- **Baselines are seeded, not learned.** Each machine starts from catalog "typical" values and adapts only by adding normal readings. A real deployment needs per-asset history and drift handling.
+- **Co-occurrence is not causation.** The system flags combinations worth inspecting. It does not diagnose causes or predict failures, has not been validated for operational use, and is not safety-certified. The playbook is illustrative.
+- **Feed health assumes periodic reporting.** A sensor that reports only on change would show as "missing" after the window passes.
+- **Scale.** Single-process SQLite with 2-second polling suits three zones and six machines, not thousands of sensors.
+- **Single shared demo state; concurrent users interfere.** Starting a scenario (or `POST /api/reset`) clears the shared store for everyone.
+- **Ephemeral hosting.** The Render free tier has no persistent disk, so data resets on restart, and the first request after idle takes about 30–60 seconds.
 
 ## Path Beyond the Hackathon
 
@@ -137,11 +150,18 @@ See [`docs/SPEC.md`](docs/SPEC.md) for the complete API, data-shape, and fixture
 - **Health check path**: `/api/health`
 - **Environment variables**: `NODE_VERSION=24`, `ENABLE_RESET=true`, `DB_PATH=./data/app.db`
 
+## Related Work and Method Credits
+
+- **Alarm management:** ISA-18.2 / IEC 62682 and EEMUA 191 address alarm floods and alarm rationalisation in process plants. This project does not implement them. It explores a complementary idea: correlating abnormal signals across categories and scoring evidence quality separately.
+- **Anomaly method:** the modified z-score, using median and MAD with the 0.6745 constant and a 3.5 cutoff, follows Iglewicz and Hoaglin, *How to Detect and Handle Outliers* (1993).
+- Commercial alarm-management and asset-performance platforms exist. This prototype does not claim to compete with them.
+- **AI assistance:** development used AI coding assistants (the Google Antigravity agent, with Claude for planning and prompt design), as the HackStack rules allow. Behaviour is specified in `docs/SPEC.md` and verified by the test suite.
+
 ## Stack & Credits
 
-Every runtime and development dependency declared in [`package.json`](package.json), [`server/package.json`](server/package.json), and [`client/package.json`](client/package.json):
+Every runtime and development dependency declared in [`package.json`](package.json), [`server/package.json`](server/package.json), and [`client/package.json`](client/package.json), plus the embedded database and hosting platforms:
 
-| Package | Scope | Purpose | Licence |
+| Package / Platform | Scope | Purpose | Licence |
 |---|---|---|---|
 | `better-sqlite3` (`^13.2.0`) | Server (runtime) | Synchronous SQLite persistence for events, baselines, alerts, and history | MIT |
 | `express` (`^4.21.2`) | Server (runtime) | HTTP API server and static `client/dist` bundle hosting | MIT |
@@ -153,6 +173,9 @@ Every runtime and development dependency declared in [`package.json`](package.js
 | `@tailwindcss/vite` (`^4.0.9`) | Client (dev) | Tailwind CSS v4 Vite integration plugin | MIT |
 | `@vitejs/plugin-react` (`^4.3.4`) | Client (dev) | Vite React JSX transform plugin | MIT |
 | `tailwindcss` (`^4.0.9`) | Client (dev) | Utility-first CSS framework and dark theme styling tokens | MIT |
+| SQLite | Embedded database (bundled in `better-sqlite3`) | Local relational storage for events, baselines, alerts, and history | Public domain |
+| Render | Hosting | Combined Node.js web service hosting ([`render.yaml`](render.yaml)) | Commercial (free tier) |
+| GitHub | Source hosting | Git repository and Render Blueprint integration | Commercial |
 
 **Runtime, Fonts & Icons:**
 - **Node.js 24** (`engines.node: >=24 <25`, MIT) & **Vite** (bundled via `@vitejs/plugin-react` / `@tailwindcss/vite`, MIT).
