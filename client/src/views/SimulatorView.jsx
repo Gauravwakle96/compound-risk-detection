@@ -41,6 +41,7 @@ export default function SimulatorView({
   const [busy, setBusy] = useState(false);
   const [autoPlay, setAutoPlay] = useState(false);
   const [simError, setSimError] = useState(null);
+  const [reviewStep, setReviewStep] = useState(null);
 
   // Manual event injector state
   const [manualZone, setManualZone] = useState(ZONE_IDS[0]);
@@ -97,6 +98,7 @@ export default function SimulatorView({
       setSession(started);
       setNextIndex(0);
       setStepLogs([]);
+      setReviewStep(null);
       await onRefreshState();
     } catch (err) {
       setSimError(formatApiError(err, 'Failed to start simulator scenario.'));
@@ -115,6 +117,7 @@ export default function SimulatorView({
     try {
       const res = await stepSimulator(session.scenario, nextIndex);
       setStepLogs((prev) => [res, ...prev]);
+      setReviewStep(null);
       setNextIndex((i) => i + 1);
       if (nextIndex + 1 >= session.steps.length) {
         setAutoPlay(false);
@@ -218,7 +221,7 @@ export default function SimulatorView({
               ) : (
                 <PlayIcon className="w-3.5 h-3.5" />
               )}
-              {isSelectedStarted ? 'Restart' : 'Start Scenario'}
+              {isSelectedStarted ? 'Replay scenario' : 'Start Scenario'}
             </button>
 
             <button
@@ -268,6 +271,12 @@ export default function SimulatorView({
         )}
       </div>
 
+      <section className={`sim-theatre ${autoPlay ? 'playing' : ''}`}>
+        <div className="sim-theatre-copy"><small>SIMULATION THEATRE</small><h2>{autoPlay ? 'Signals are unfolding.' : completedAll ? 'Scenario sequence complete.' : 'Watch separate signals become a connected story.'}</h2><p>Real-time progression with inspectable outcomes. The visual sequence reflects scenario steps and server-returned results.</p></div>
+        <div className="sim-signal-flow"><div className="sim-signal"><i className="equipment"/><b>Equipment</b><small>Mechanical signals</small></div><span className="sim-connector">···</span><div className="sim-signal"><i className="activity"/><b>Activity</b><small>Operational signals</small></div><span className="sim-connector">···</span><div className="sim-signal"><i className="environment"/><b>Environment</b><small>Ambient signals</small></div><span className="sim-merge">↘</span><div className="sim-nexus-node">N<span>COMPOUND<br/>RISK</span></div></div>
+        <div className="sim-theatre-foot"><span>{isSelectedStarted ? `STEP ${nextIndex} OF ${totalSteps}` : `${totalSteps} STEPS IN SELECTED SCENARIO`}</span><div className="sim-progress-track"><i style={{width:`${totalSteps ? (nextIndex/totalSteps)*100 : 0}%`}}/></div><span>{autoPlay ? 'PLAYING' : busy ? 'PROCESSING' : 'READY'}</span></div>
+      </section>
+
       <div className="grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-4 items-start">
         <div className="space-y-3">
           <section className="rounded-lg border border-border bg-surface p-3 space-y-2.5">
@@ -290,6 +299,8 @@ export default function SimulatorView({
                       onClick={() => {
                         setAutoPlay(false);
                         setSelectedName(sc.name);
+                        setStepLogs([]);
+                        setReviewStep(null);
                       }}
                       className={`w-full text-left rounded-md border px-2.5 py-2 space-y-1 transition-colors disabled:opacity-60 ${
                         isSelected
@@ -394,6 +405,9 @@ export default function SimulatorView({
               )}
             </div>
 
+            {stepLogs.length > 0 && (
+              <div className="sim-history-nav"><span>STEP HISTORY · SELECT TO REVIEW</span><div>{[...stepLogs].reverse().map((res,idx)=><button key={`${res.step_index}-history`} className={reviewStep===res.step_index?'active':''} onClick={()=>setReviewStep(res.step_index)}>STEP {res.step_index+1}</button>)}</div><button className="sim-return-live" onClick={()=>setReviewStep(null)}>Return to latest ↗</button></div>
+            )}
             {stepLogs.length === 0 ? (
               <div className="rounded-lg border border-border bg-surface p-8 text-center text-sm text-muted">
                 {isSelectedStarted
@@ -411,7 +425,7 @@ export default function SimulatorView({
                       key={`${res.step_index}-${idx}`}
                       result={res}
                       presenterHint={hint}
-                      isLatest={idx === 0}
+                      isLatest={reviewStep === null ? idx === 0 : res.step_index === reviewStep}
                       onNavigate={onNavigate}
                     />
                   );

@@ -49,19 +49,19 @@ export default function RiskDistributionChart({ zones = [] }) {
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted">
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#38bdf8]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#d87849]" />
             Equipment
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#a78bfa]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#6f8fbb]" />
             Activity
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#2dd4bf]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#559477]" />
             Environmental
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-sm bg-[#64748b]" />
+            <span className="w-2.5 h-2.5 rounded-sm bg-[#c9bba7]" />
             Compound Bonus
           </span>
         </div>
@@ -75,34 +75,34 @@ export default function RiskDistributionChart({ zones = [] }) {
               layout="vertical"
               margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
             >
-              <CartesianGrid stroke="#2a364b" strokeDasharray="3 3" horizontal={false} />
+              <CartesianGrid stroke="#e7e0d5" strokeDasharray="3 3" horizontal={false} />
               <XAxis
                 type="number"
                 domain={[0, 100]}
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
-                stroke="#3b4a66"
+                tick={{ fill: '#77766f', fontSize: 11 }}
+                stroke="#d8d0c3"
               />
               <YAxis
                 type="category"
                 dataKey="zone"
                 width={68}
-                tick={{ fill: '#f1f5f9', fontSize: 11 }}
-                stroke="#3b4a66"
+                tick={{ fill: '#4b4a44', fontSize: 11 }}
+                stroke="#d8d0c3"
               />
               <Tooltip
-                cursor={{ fill: 'rgba(56, 189, 248, 0.08)' }}
+                cursor={{ fill: 'rgba(240, 120, 67, 0.08)' }}
                 contentStyle={{
-                  backgroundColor: '#111827',
-                  border: '1px solid #3b4a66',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid #d8d0c3',
                   borderRadius: '6px',
                   fontSize: '12px',
-                  color: '#f1f5f9',
+                  color: '#20242a',
                 }}
               />
-              <Bar dataKey="equipment" stackId="risk" fill="#38bdf8" name="Equipment" isAnimationActive={false} />
-              <Bar dataKey="activity" stackId="risk" fill="#a78bfa" name="Activity" isAnimationActive={false} />
-              <Bar dataKey="environmental" stackId="risk" fill="#2dd4bf" name="Environmental" isAnimationActive={false} />
-              <Bar dataKey="bonus" stackId="risk" fill="#64748b" name="Compound Bonus" isAnimationActive={false} />
+              <Bar dataKey="equipment" stackId="risk" fill="#d87849" name="Equipment" isAnimationActive={false} />
+              <Bar dataKey="activity" stackId="risk" fill="#6f8fbb" name="Activity" isAnimationActive={false} />
+              <Bar dataKey="environmental" stackId="risk" fill="#559477" name="Environmental" isAnimationActive={false} />
+              <Bar dataKey="bonus" stackId="risk" fill="#c9bba7" name="Compound Bonus" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

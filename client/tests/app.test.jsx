@@ -16,6 +16,14 @@ import { getScenarioMeta } from '../src/utils/scenarioHints.js';
 import SimulatorView from '../src/views/SimulatorView.jsx';
 
 describe('Compound Risk Monitor client', () => {
+  it('parses all NEXUS product routes', () => {
+    expect(parseRoute('/risk-intelligence').view).toBe('risk-intelligence');
+    expect(parseRoute('/facility').view).toBe('facility');
+    expect(parseRoute('/analytics').view).toBe('analytics');
+    expect(parseRoute('/reports').view).toBe('reports');
+    expect(parseRoute('/demo').view).toBe('demo');
+  });
+
   it('renders initial loading skeleton without crashing', () => {
     const html = renderToStaticMarkup(<App initialPath="/" initialState={null} />);
     expect(html).toContain('Compound Risk Monitor');
@@ -278,7 +286,7 @@ describe('Compound Risk Monitor client', () => {
         }}
       />
     );
-    expect(startedHtml).toContain('Restart');
+    expect(startedHtml).toContain('Replay scenario');
     expect(startedHtml).not.toContain('Press Start Scenario to begin.');
     expect(startedHtml).not.toContain('bg-sky-400');
   });

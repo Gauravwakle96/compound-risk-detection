@@ -1,179 +1,23 @@
-import RecentEventsTable from '../components/RecentEventsTable.jsx';
-import RiskBadge from '../components/RiskBadge.jsx';
-import RiskDistributionChart from '../components/RiskDistributionChart.jsx';
-import StatusChip from '../components/StatusChip.jsx';
+import {useState} from 'react';
+import {formatUtcClock} from '../utils/format.js';
 import ZoneCard from '../components/ZoneCard.jsx';
-
-export default function OverviewView({ state, loading, onNavigate }) {
-  if (loading && !state) {
-    return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading overview">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[0, 1, 2, 3].map((idx) => (
-            <div
-              key={idx}
-              className="h-20 rounded-lg border border-border bg-surface animate-pulse"
-            />
-          ))}
-        </div>
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {[0, 1, 2].map((idx) => (
-            <div
-              key={idx}
-              className="h-72 rounded-lg border border-border bg-surface animate-pulse"
-            />
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  const zones = state?.zones || [];
-  const alerts = state?.alerts || [];
-  const openAlerts = alerts.filter((a) => a.status !== 'closed');
-  const compoundZones = zones.filter((z) => z.compound_active).length;
-  const isolatedZones = zones.filter(
-    (z) => !z.compound_active && (z.conditions?.length || 0) > 0
-  ).length;
-  const ingest = state?.ingest || { accepted: 0, duplicate: 0, late: 0, invalid: 0 };
-  const isEmptyStore = state && state.as_of === null;
-
-  return (
-    <div className="space-y-5">
-      {isEmptyStore && (
-        <div className="rounded-lg border border-border-strong bg-surface p-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-sm font-semibold text-text">No data yet</h2>
-            <p className="text-xs text-muted mt-0.5">
-              No synthetic events have been ingested. Start a scenario or inject a manual event in the Simulator.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={() => onNavigate('/simulator')}
-            className="rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80"
-          >
-            Open Simulator
-          </button>
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-lg border border-border bg-surface p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
-            Open Incidents
-          </div>
-          <div className="mt-1 flex items-baseline justify-between gap-2">
-            <span className="text-2xl font-semibold font-mono tabular-nums text-text">
-              {openAlerts.length}
-            </span>
-            {openAlerts.length > 0 && (
-              <button
-                type="button"
-                onClick={() => onNavigate(`/incidents/${openAlerts[0].alert_id}`)}
-                className="text-xs text-accent hover:underline"
-              >
-                View top alert
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-border bg-surface p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
-            Zone Posture
-          </div>
-          <div className="mt-1 text-xs text-slate-200 space-y-0.5">
-            <div>
-              <span className="font-mono tabular-nums font-semibold text-text">
-                {compoundZones}
-              </span>{' '}
-              compound ·{' '}
-              <span className="font-mono tabular-nums font-semibold text-text">
-                {isolatedZones}
-              </span>{' '}
-              isolated
-            </div>
-            <div className="text-[11px] text-muted">
-              Zones are scored independently
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-lg border border-border bg-surface p-3.5">
-          <div className="text-[11px] uppercase tracking-wider text-muted font-semibold">
-            Ingest Log
-          </div>
-          <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs font-mono tabular-nums">
-            <span className="text-emerald-300">{ingest.accepted} ok</span>
-            <span className="text-amber-300">{ingest.late} late</span>
-            <span className="text-sky-300">{ingest.duplicate} dup</span>
-            <span className="text-rose-300">{ingest.invalid} inv</span>
-          </div>
-        </div>
-      </div>
-
-      {openAlerts.length > 0 && (
-        <section className="rounded-lg border border-border bg-surface p-3.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Active & Open Incidents
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigate('/incidents')}
-              className="text-xs text-accent hover:underline"
-            >
-              All incidents ({alerts.length})
-            </button>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-            {openAlerts.map((alert) => (
-              <button
-                key={alert.alert_id}
-                type="button"
-                onClick={() => onNavigate(`/incidents/${alert.alert_id}`)}
-                className="text-left rounded-md border border-border-strong bg-surface-2 hover:bg-surface-3 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 transition-colors"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-semibold text-accent">
-                      {alert.alert_id}
-                    </span>
-                    <span className="font-mono text-xs text-text">{alert.zone_id}</span>
-                    <StatusChip variant={alert.status === 'active' ? 'alert_active' : alert.status} />
-                  </div>
-                  <div className="text-[11px] text-muted">
-                    {alert.compound_active
-                      ? `Compound (${alert.categories.join(' + ')})`
-                      : 'No longer compound — awaiting supervisor closure'}
-                  </div>
-                </div>
-                <RiskBadge level={alert.risk_level} score={alert.risk_score} compact />
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {zones.map((zone) => {
-          const openAlert = openAlerts.find((a) => a.zone_id === zone.zone_id) || null;
-          return (
-            <ZoneCard
-              key={zone.zone_id}
-              zone={zone}
-              asOf={state?.as_of}
-              openAlert={openAlert}
-              onNavigate={onNavigate}
-            />
-          );
-        })}
-      </div>
-
-      <RiskDistributionChart zones={zones} />
-
-      <RecentEventsTable events={state?.recent_events || []} asOf={state?.as_of} />
-    </div>
-  );
+const positions=[{x:24,y:57},{x:52,y:35},{x:78,y:57},{x:54,y:75}];
+function Facility({zones,alerts,onNavigate}){
+ const [selected,setSelected]=useState(null),[motionOn,setMotionOn]=useState(true), zone=zones.find(z=>z.zone_id===selected), severity=z=>z.risk_level||(z.risk_score>=80?'critical':z.risk_score>=60?'high':z.risk_score>=40?'medium':'low');
+ return <section className="panel facility"><div className="panel-head"><div><small>SPATIAL INTELLIGENCE</small><h2>Facility overview</h2><p>Explore operational zones and current risk signals.</p></div><div className="facility-head-actions"><button type="button" className="motion-toggle" onClick={()=>setMotionOn(v=>!v)}>{motionOn?"Pause motion":"Resume motion"}</button><button type="button" className="section-link" onClick={()=>onNavigate("/facility")}>Explore zones ↗</button></div></div>
+ <div className={`facility-stage ${motionOn?"guided-preview":""} ${selected?"zone-focused":""}`}><div className="stage-grid"/><svg viewBox="0 0 760 390" className="facility-svg" role="img" aria-label="Illustrative isometric facility with selectable monitoring zones"><defs><linearGradient id="r" x2="1" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#e9e3d8"/></linearGradient><linearGradient id="s"><stop stopColor="#d8d0c3"/><stop offset="1" stopColor="#bdb2a2"/></linearGradient></defs><ellipse cx="380" cy="320" rx="270" ry="30" fill="#9b8c75" opacity=".13"/><path d="M110 215 365 75 650 220 390 360Z" fill="#e5ded2" stroke="#cfc5b6" strokeWidth="2"/><path d="M110 215 390 360 390 378 110 233Z" fill="#c8beaf"/><path d="M390 360 650 220 650 238 390 378Z" fill="#b6aa99"/><path d="M168 210 365 105 590 220 390 330Z" fill="url(#r)" stroke="#c8c0b4" strokeWidth="2"/><path d="M168 210 168 254 390 371 390 330Z" fill="url(#s)"/><path d="M390 330 590 220 590 264 390 371Z" fill="#d0c7b9"/><path d="M215 187 365 107 518 185 366 266Z" fill="#f8f6f1" stroke="#c9c0b2"/><path d="M215 187 215 226 366 305 366 266Z" fill="#c9c0b2"/><path d="M366 266 518 185 518 224 366 305Z" fill="#b9b0a3"/><path d="M250 166 365 105 482 165 365 228Z" fill="#d5e3df" stroke="#9eb4ae"/><path d="M250 166 250 198 365 260 365 228Z" fill="#a9bdb7"/><path d="M365 228 482 165 482 197 365 260Z" fill="#8fa9a2"/><path d="M282 150 365 106 449 150 365 194Z" fill="#f5f3ee" stroke="#c9c0b2"/><path d="M282 150 282 176 365 220 365 194Z" fill="#c6bcad"/><path d="M365 194 449 150 449 176 365 220Z" fill="#b5aa9a"/></svg>
+ {zones.slice(0,4).map((z,i)=>{const p=positions[i],alert=alerts.find(a=>a.zone_id===z.zone_id),active=z.compound_active||(z.conditions||[]).length;return <button key={z.zone_id} className={`facility-marker ${severity(z)} ${selected===z.zone_id?'selected':''}`} style={{left:p.x+'%',top:p.y+'%'}} onClick={()=>setSelected(z.zone_id)} aria-label={`Select ${z.zone_id}, risk ${z.risk_score||0}`}><i/><b>{z.zone_id}</b>{active&&<small>{alert?'OPEN':'SIGNAL'}</small>}</button>})}
+ <div className="facility-legend"><span>● Low</span><span>● Watch</span><span>● Elevated</span></div><div className="facility-caption">● LIVE ZONE POSTURE <small>Illustrative spatial view</small></div></div>
+ {zone&&<div className="zone-focus"><div><small>{zone.zone_id} · SELECTED ZONE</small><b>{zone.name||zone.zone_id}</b><span>{(zone.conditions||[]).length} active conditions · {zone.confidence_score??'—'}% telemetry confidence</span></div><strong>{zone.risk_score??0}<small>RISK SCORE</small></strong><button aria-label="Clear selected zone" onClick={()=>setSelected(null)}>×</button>{alerts.find(a=>a.zone_id===zone.zone_id)&&<button className="dark-button" onClick={()=>onNavigate('/incidents/'+alerts.find(a=>a.zone_id===zone.zone_id).alert_id)}>Inspect incident ↗</button>}</div>}
+ </section>;
+}
+export default function OverviewView({state,loading,onNavigate}){
+ const zones=state?.zones||[],alerts=state?.alerts||[],open=alerts.filter(a=>a.status!=='closed'),risk=Math.max(0,...zones.map(z=>Number(z.risk_score)||0)),atRisk=zones.filter(z=>z.compound_active||(z.conditions||[]).length).length,latest=open[0];
+ if(loading&&!state)return <div className="loading-grid" aria-busy="true" aria-label="Loading overview">{[1,2,3,4].map(x=><i key={x}/>)}</div>;
+ return <div className="overview"><section className="welcome"><div><small>MONITORING WORKSPACE / OVERVIEW</small><h1>Clarity across <em>every signal.</em></h1><p>Your operational picture, brought into focus.</p></div><div className="welcome-meta"><span>● Monitoring active</span><small>EVENT WATERMARK · {formatUtcClock(state?.as_of)}</small></div></section>
+ {state&&state.as_of===null&&<div className="empty-banner"><div><b>Your monitoring workspace is ready.</b><span>No data yet — no synthetic events have been ingested yet. Start a scenario to bring the facility to life.</span></div><button className="primary-button" onClick={()=>onNavigate('/simulator')}>Launch simulator ↗</button></div>}
+ <section className="overview-grid"><div className="metrics"><article className="metric-card primary-metric"><div><small>OVERALL RISK</small><span>◉</span></div><strong>{state?.as_of?risk:'—'}<i>/100</i></strong><p><b className={risk>=80?'critical':risk>=60?'high':risk>=40?'medium':''}/> {risk>=80?'Critical posture':risk>=60?'High posture':risk>=40?'Elevated posture':'Within low-risk range'}</p><small>Highest zone score · confidence is separate</small></article><article className="metric-card"><div><small>ACTIVE INCIDENTS</small><span>◎</span></div><strong>{String(open.length).padStart(2,'0')}</strong><p>{open.length?'Requires supervisor attention':'No open incidents'}<button onClick={()=>onNavigate('/incidents')}>View all ↗</button></p></article><article className="metric-card"><div><small>ZONES AT RISK</small><span>⌖</span></div><strong>{String(atRisk).padStart(2,'0')}<i>/{String(zones.length).padStart(2,'0')}</i></strong><p>Zones with active conditions</p></article></div><Facility zones={zones} alerts={open} onNavigate={onNavigate}/></section>
+ <section className="lower-grid"><article className="intelligence-card"><div className="orbit"><i/><i/><i/><b>✳</b></div><small>NEXUS INTELLIGENCE BRIEF</small><h2>{latest?'A compound event needs attention.':'Understand the pattern, not just the signal.'}</h2><p>{latest?`${latest.zone_id} has an open ${latest.risk_level||'risk'} incident. Review its contributing categories and timestamped evidence before deciding on the next step.`:'NEXUS evaluates equipment, activity and environmental conditions within each zone. When multiple categories overlap, the system surfaces explainable compound risk.'}</p><button onClick={()=>latest?onNavigate('/incidents/'+latest.alert_id):onNavigate('/simulator')}>{latest?'Review incident':'Explore a scenario'} ↗</button><div className="signal-count"><small>DETECTION MODEL</small><b>3</b><span>signal dimensions</span><i>Equipment · Activity · Environment</i></div></article>
+ <section className="panel recent-panel"><div className="panel-head"><div><small>SUPERVISOR WORKSPACE</small><h2>Recent incidents</h2></div><button className="section-link" onClick={()=>onNavigate('/incidents')}>View all ↗</button></div>{!open.length?<div className="all-clear"><b>✳</b><strong>All clear for now</strong><p>No open incidents are awaiting supervisor action.</p></div>:open.slice(0,4).map(a=><button className="incident-row" key={a.alert_id} onClick={()=>onNavigate('/incidents/'+a.alert_id)}><i className={a.risk_level||'low'}/><span><b>{a.zone_id} <small>{a.alert_id}</small></b><em>{a.compound_active?'Compound · '+(a.categories||[]).join(' + '):'No longer compound · awaiting closure'}</em></span><strong>{a.risk_score}<small>RISK</small></strong>↗</button>)}<footer>SIMULATED DATA <span>Supervisor review required · No automatic closure</span></footer></section></section>
+ <section className="zone-section"><div className="section-title"><div><small>ZONE MONITORING</small><h2>Operational signals</h2></div><span>{zones.length} monitored zones</span></div><div className="zone-grid">{zones.map(z=><button className="zone-card" key={z.zone_id} onClick={()=>{const a=open.find(a=>a.zone_id===z.zone_id);if(a)onNavigate('/incidents/'+a.alert_id)}}><div><b>{z.zone_id}</b><i className={z.risk_level||'low'}>{z.risk_level||'low'}</i></div><span>{z.name||z.zone_id}</span><div className="progress"><i style={{width:Math.min(100,Math.max(0,z.risk_score||0))+'%'}}/></div><footer>{(z.conditions||[]).length} active conditions <b>{z.risk_score??0}<small>/100</small></b></footer></button>)}</div></section><details className="telemetry-details"><summary>Detailed zone telemetry and evidence</summary><div className="telemetry-grid">{zones.map(z=><ZoneCard key={z.zone_id} zone={z} asOf={state?.as_of} openAlert={open.find(a=>a.zone_id===z.zone_id)||null} onNavigate={onNavigate}/>)}</div></details></div>;
 }

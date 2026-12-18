@@ -5,6 +5,11 @@ export function parseRoute(pathname) {
   if (clean === '/') {
     return { view: 'overview', alertId: null, path: '/' };
   }
+  if (clean === '/risk-intelligence') return { view: 'risk-intelligence', alertId: null, path: clean };
+  if (clean === '/facility') return { view: 'facility', alertId: null, path: clean };
+  if (clean === '/analytics') return { view: 'analytics', alertId: null, path: clean };
+  if (clean === '/reports') return { view: 'reports', alertId: null, path: clean };
+  if (clean === '/demo') return { view: 'demo', alertId: null, path: clean };
   if (clean === '/simulator') {
     return { view: 'simulator', alertId: null, path: '/simulator' };
   }

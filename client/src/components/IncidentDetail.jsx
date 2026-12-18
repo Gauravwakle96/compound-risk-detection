@@ -200,6 +200,11 @@ export default function IncidentDetail({
             </div>
           )}
         </div>
+        <div className="incident-spatial-context">
+          <div className="incident-spatial-mini"><span className="mini-facility-core"/><i/><i/><i/></div>
+          <div><small>SPATIAL CONTEXT</small><strong>{detail.zone_id}</strong><span>Zone reference from incident evidence · conceptual facility view</span></div>
+          <span className="incident-context-tag">ZONE LINKED</span>
+        </div>
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
@@ -312,12 +317,42 @@ export default function IncidentDetail({
         )}
       </section>
 
-      <EvidenceTimeline
-        evidence={detail.evidence || []}
-        asOf={effectiveAsOf}
-        windowMinutes={windowMinutes}
-      />
+      <section className="incident-vertical-timeline">
+        <div className="incident-timeline-heading"><small>EVENT CHRONOLOGY</small><h3>How the evidence unfolded</h3><p>Timestamped readings associated with this incident.</p></div>
+        <div className="incident-timeline-list">
+          {(detail.evidence || []).slice().sort((a,b)=>Date.parse(a.timestamp)-Date.parse(b.timestamp)).map((row,idx)=>(
+            <article key={row.event_id} className="incident-timeline-item">
+              <span className={`incident-timeline-dot ${row.category}`}/>
+              <div><small>{String(idx+1).padStart(2,'0')} · {row.category}</small><strong>{formatSignalLabel(row.signal_type)}</strong><span>{row.machine_id} · {formatReadingValue(row.value,row.unit)} · baseline {row.baseline_min}–{row.baseline_max} {row.unit}</span></div>
+              <time>{formatUtcClock(row.timestamp)}</time>
+            </article>
+          ))}
+        </div>
+      </section>
 
+      <section className="incident-evidence-cards">
+        <div><small>KEY EVIDENCE</small><h3>Readings behind the assessment</h3></div>
+        <div className="incident-evidence-grid">
+          {(detail.evidence || []).map((row)=>(
+            <article key={row.event_id}>
+              <span className={`incident-timeline-dot ${row.category}`}/>
+              <small>{row.category} · {row.machine_id}</small>
+              <strong>{formatSignalLabel(row.signal_type)}</strong>
+              <b>{formatReadingValue(row.value,row.unit)}</b>
+              <span>Baseline {row.baseline_min}–{row.baseline_max} {row.unit}</span>
+              <em>+{row.contribution} pts contribution</em>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <details className="incident-technical-details">
+        <summary>Technical correlation timeline and full evidence table <span>{detail.evidence?.length || 0} records</span></summary>
+        <EvidenceTimeline
+          evidence={detail.evidence || []}
+          asOf={effectiveAsOf}
+          windowMinutes={windowMinutes}
+        />
       <section className="rounded-lg border border-border bg-surface overflow-hidden">
         <div className="px-4 py-3 border-b border-border flex items-center justify-between">
           <h3 className="text-sm font-semibold text-text">
@@ -388,6 +423,7 @@ export default function IncidentDetail({
           </table>
         </div>
       </section>
+      </details>
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
         <section className="rounded-lg border border-border bg-surface p-4 space-y-3">
