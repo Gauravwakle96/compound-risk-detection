@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument serif",
+        "createdAt": "2026-12-19T18:27:30.349Z",
+        "reason": "Agent: Instrument Serif italic is the deliberate editorial display face for the Signal Edition; user approved this typography direction"
+      }
+    ]
+  }
+}
