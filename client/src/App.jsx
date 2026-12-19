@@ -96,7 +96,16 @@ export default function App({ initialPath, initialState = null }) {
   useEffect(() => () => { audioContextRef.current?.close?.(); }, []);
 
   if (!entered && route.view === 'overview') {
-    return <LandingView onEnter={() => setEntered(true)} onDemo={() => { setEntered(true); goTo('/demo'); }} />;
+    return (
+      <LandingView
+        state={state}
+        onEnter={() => setEntered(true)}
+        onDemo={() => {
+          setEntered(true);
+          goTo('/demo');
+        }}
+      />
+    );
   }
 
   return (

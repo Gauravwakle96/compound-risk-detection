@@ -75,34 +75,34 @@ export default function RiskDistributionChart({ zones = [] }) {
               layout="vertical"
               margin={{ top: 4, right: 20, left: 10, bottom: 4 }}
             >
-              <CartesianGrid stroke="#e7e0d5" strokeDasharray="3 3" horizontal={false} />
+              <CartesianGrid stroke="#262b34" strokeDasharray="3 3" horizontal={false} />
               <XAxis
                 type="number"
                 domain={[0, 100]}
-                tick={{ fill: '#77766f', fontSize: 11 }}
-                stroke="#d8d0c3"
+                tick={{ fill: '#7f8794', fontSize: 11 }}
+                stroke="#2c323c"
               />
               <YAxis
                 type="category"
                 dataKey="zone"
                 width={68}
-                tick={{ fill: '#4b4a44', fontSize: 11 }}
-                stroke="#d8d0c3"
+                tick={{ fill: '#b6bdc9', fontSize: 11 }}
+                stroke="#2c323c"
               />
               <Tooltip
                 cursor={{ fill: 'rgba(240, 120, 67, 0.08)' }}
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  border: '1px solid #d8d0c3',
+                  backgroundColor: '#14161b',
+                  border: '1px solid #333945',
                   borderRadius: '6px',
                   fontSize: '12px',
-                  color: '#20242a',
+                  color: '#eef1f6',
                 }}
               />
-              <Bar dataKey="equipment" stackId="risk" fill="#d87849" name="Equipment" isAnimationActive={false} />
+              <Bar dataKey="equipment" stackId="risk" fill="#f07843" name="Equipment" isAnimationActive={false} />
               <Bar dataKey="activity" stackId="risk" fill="#6f8fbb" name="Activity" isAnimationActive={false} />
-              <Bar dataKey="environmental" stackId="risk" fill="#559477" name="Environmental" isAnimationActive={false} />
-              <Bar dataKey="bonus" stackId="risk" fill="#c9bba7" name="Compound Bonus" isAnimationActive={false} />
+              <Bar dataKey="environmental" stackId="risk" fill="#6fd3a4" name="Environmental" isAnimationActive={false} />
+              <Bar dataKey="bonus" stackId="risk" fill="#8c93a2" name="Compound Bonus" isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
         </div>

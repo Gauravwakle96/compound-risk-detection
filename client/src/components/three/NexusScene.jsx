@@ -1,0 +1,519 @@
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { CATEGORY_META, CATEGORY_ORDER } from './threeData.js';
+
+function disposeObject(object) {
+  object.traverse((node) => {
+    if (node.geometry) node.geometry.dispose();
+    if (node.material) {
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) {
+        if (material.map) material.map.dispose();
+        if (material.envMap) material.envMap.dispose();
+        material.dispose();
+      }
+    }
+  });
+}
+
+function createStudioEnvironment(renderer) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+  gradient.addColorStop(0, '#fff8ee');
+  gradient.addColorStop(0.42, '#efe4d4');
+  gradient.addColorStop(0.72, '#b9a58c');
+  gradient.addColorStop(1, '#2c2925');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.ellipse(150, 52, 95, 38, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(240,120,67,0.55)';
+  ctx.beginPath();
+  ctx.ellipse(392, 104, 76, 30, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envMap = pmrem.fromEquirectangular(texture).texture;
+  texture.dispose();
+  pmrem.dispose();
+  return envMap;
+}
+
+function createParticles(count) {
+  const geometry = new THREE.BufferGeometry();
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const palette = [
+    new THREE.Color('#f07843'),
+    new THREE.Color('#6f8fbb'),
+    new THREE.Color('#559477'),
+    new THREE.Color('#d8c8b2'),
+  ];
+  for (let index = 0; index < count; index += 1) {
+    const radius = 4.2 + Math.random() * 6.5;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[index * 3] = radius * Math.sin(phi) * Math.cos(theta);
+    positions[index * 3 + 1] = radius * Math.cos(phi) * 0.65;
+    positions[index * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+    const color = palette[index % palette.length];
+    colors[index * 3] = color.r;
+    colors[index * 3 + 1] = color.g;
+    colors[index * 3 + 2] = color.b;
+  }
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const material = new THREE.PointsMaterial({
+    size: 0.045,
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.55,
+    depthWrite: false,
+    sizeAttenuation: true,
+  });
+  return new THREE.Points(geometry, material);
+}
+
+function createArcLine(radius, color, opacity, rotationX = 0, rotationZ = 0) {
+  const curve = new THREE.EllipseCurve(0, 0, radius, radius, 0, Math.PI * 2, false, 0);
+  const points = curve.getPoints(180).map((point) => new THREE.Vector3(point.x, point.y, 0));
+  const geometry = new THREE.BufferGeometry().setFromPoints(points);
+  const material = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+  const line = new THREE.LineLoop(geometry, material);
+  line.rotation.x = rotationX;
+  line.rotation.z = rotationZ;
+  return line;
+}
+
+export default function NexusScene({
+  activeCategories = [],
+  categoryCounts = {},
+  riskScore = 0,
+  selectedCategory = null,
+  onSelectCategory = null,
+  variant = 'hero',
+  motion = true,
+  className = '',
+}) {
+  const mountRef = useRef(null);
+  const stateRef = useRef({ activeCategories, categoryCounts, riskScore, selectedCategory });
+  const onSelectRef = useRef(onSelectCategory);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+
+  stateRef.current = { activeCategories, categoryCounts, riskScore, selectedCategory, motion };
+  onSelectRef.current = onSelectCategory;
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount || typeof window === 'undefined') return undefined;
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance',
+      });
+    } catch {
+      setFailed(true);
+      return undefined;
+    }
+
+    const width = Math.max(mount.clientWidth, 320);
+    const height = Math.max(mount.clientHeight, 320);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(width, height);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    mount.appendChild(renderer.domElement);
+    renderer.domElement.style.display = 'block';
+    renderer.domElement.style.width = '100%';
+    renderer.domElement.style.height = '100%';
+
+    const scene = new THREE.Scene();
+    const envMap = createStudioEnvironment(renderer);
+    scene.environment = envMap;
+
+    const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 100);
+    const cameraTarget = new THREE.Vector3(0, 0.05, 0);
+    const cameraState = {
+      radius: variant === 'compact' ? 9.4 : 8.6,
+      theta: 0.34,
+      phi: 1.28,
+      targetTheta: 0.34,
+      targetPhi: 1.28,
+      targetRadius: variant === 'compact' ? 9.4 : 8.6,
+      dragging: false,
+      pointerX: 0,
+      pointerY: 0,
+    };
+
+    const ambient = new THREE.HemisphereLight('#ffe3cf', '#141821', 0.9);
+    scene.add(ambient);
+    const keyLight = new THREE.DirectionalLight('#fff0e0', 2.2);
+    keyLight.position.set(5, 8, 6);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight('#ff7a45', 2.4);
+    rimLight.position.set(-7, 2, -5);
+    scene.add(rimLight);
+    const fillLight = new THREE.PointLight('#9cc7ff', 1.3, 28);
+    fillLight.position.set(-4, -3, 5);
+    scene.add(fillLight);
+
+    const root = new THREE.Group();
+    scene.add(root);
+
+    const backdrop = new THREE.Mesh(
+      new THREE.CircleGeometry(11.5, 64),
+      new THREE.MeshStandardMaterial({
+        color: '#181b21',
+        roughness: 0.95,
+        metalness: 0,
+        transparent: true,
+        opacity: 0.5,
+      })
+    );
+    backdrop.position.set(0, -2.05, -3.2);
+    backdrop.rotation.x = -Math.PI / 2;
+    root.add(backdrop);
+
+    const halo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.018, 16, 220),
+      new THREE.MeshStandardMaterial({
+        color: '#4b5262',
+        metalness: 0.9,
+        roughness: 0.22,
+        transparent: true,
+        opacity: 0.55,
+      })
+    );
+    halo.rotation.x = Math.PI / 2.2;
+    root.add(halo);
+
+    const haloTwo = new THREE.Mesh(
+      new THREE.TorusGeometry(2.72, 0.008, 12, 200),
+      new THREE.MeshStandardMaterial({
+        color: '#ff7a45',
+        metalness: 0.7,
+        roughness: 0.35,
+        transparent: true,
+        opacity: 0.5,
+      })
+    );
+    haloTwo.rotation.x = Math.PI / 2.6;
+    haloTwo.rotation.z = 0.42;
+    root.add(haloTwo);
+
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.62, 2),
+      new THREE.MeshPhysicalMaterial({
+        color: '#2c2a27',
+        metalness: 0.86,
+        roughness: 0.2,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.16,
+        emissive: '#f07843',
+        emissiveIntensity: 0.14,
+      })
+    );
+    root.add(core);
+
+    const coreShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.88, 1),
+      new THREE.MeshBasicMaterial({
+        color: '#f07843',
+        wireframe: true,
+        transparent: true,
+        opacity: 0.28,
+      })
+    );
+    root.add(coreShell);
+
+    const orbitGroup = new THREE.Group();
+    root.add(orbitGroup);
+    orbitGroup.add(createArcLine(2.05, '#d7c7b2', 0.55, Math.PI / 2.15, 0.2));
+    orbitGroup.add(createArcLine(2.5, '#c6b29a', 0.4, Math.PI / 2.8, -0.5));
+    orbitGroup.add(createArcLine(1.55, '#e4b596', 0.38, Math.PI / 1.8, 0.9));
+
+    const orbiters = [];
+    for (let index = 0; index < 5; index += 1) {
+      const orbiter = new THREE.Mesh(
+        new THREE.SphereGeometry(0.06 + index * 0.008, 18, 18),
+        new THREE.MeshStandardMaterial({
+          color: index % 2 === 0 ? '#f07843' : '#7f8fa4',
+          emissive: index % 2 === 0 ? '#f07843' : '#4f6078',
+          emissiveIntensity: 0.8,
+          roughness: 0.28,
+          metalness: 0.55,
+        })
+      );
+      orbiters.push(orbiter);
+      root.add(orbiter);
+    }
+
+    const categoryObjects = {};
+    const categoryRadius = 2.02;
+    const categoryAngles = {
+      equipment: 0.35,
+      activity: 2.42,
+      environmental: 4.52,
+    };
+
+    CATEGORY_ORDER.forEach((category) => {
+      const meta = CATEGORY_META[category];
+      const group = new THREE.Group();
+      const angle = categoryAngles[category];
+      group.position.set(
+        Math.cos(angle) * categoryRadius,
+        Math.sin(angle * 1.4) * 0.38 + 0.12,
+        Math.sin(angle) * categoryRadius
+      );
+
+      let geometry;
+      if (category === 'equipment') {
+        geometry = new THREE.TorusKnotGeometry(0.34, 0.115, 128, 20, 2, 3);
+      } else if (category === 'activity') {
+        geometry = new THREE.OctahedronGeometry(0.44, 1);
+      } else {
+        geometry = new THREE.SphereGeometry(0.4, 44, 44);
+      }
+
+      const material = new THREE.MeshPhysicalMaterial({
+        color: meta.color,
+        metalness: 0.34,
+        roughness: 0.18,
+        clearcoat: 1,
+        clearcoatRoughness: 0.1,
+        emissive: meta.color,
+        emissiveIntensity: 0.08,
+        transparent: true,
+        opacity: 0.96,
+      });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.userData.category = category;
+      group.add(mesh);
+
+      const shell = new THREE.Mesh(
+        geometry.clone(),
+        new THREE.MeshBasicMaterial({
+          color: meta.glow,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.16,
+        })
+      );
+      shell.scale.setScalar(1.28);
+      group.add(shell);
+
+      const pedestal = new THREE.Mesh(
+        new THREE.TorusGeometry(0.62, 0.012, 12, 100),
+        new THREE.MeshStandardMaterial({
+          color: meta.glow,
+          metalness: 0.8,
+          roughness: 0.24,
+          transparent: true,
+          opacity: 0.5,
+        })
+      );
+      pedestal.rotation.x = Math.PI / 2;
+      pedestal.position.y = -0.58;
+      group.add(pedestal);
+
+      root.add(group);
+      categoryObjects[category] = { group, mesh, shell, material, pedestal, baseY: group.position.y, angle };
+    });
+
+    const particles = createParticles(520);
+    scene.add(particles);
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const clickable = CATEGORY_ORDER.map((category) => categoryObjects[category].mesh);
+
+    const setPointerFromEvent = (event) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+      cameraState.pointerX = pointer.x;
+      cameraState.pointerY = pointer.y;
+    };
+
+    const handlePointerDown = (event) => {
+      cameraState.dragging = true;
+      cameraState.dragX = event.clientX;
+      cameraState.dragY = event.clientY;
+      renderer.domElement.setPointerCapture?.(event.pointerId);
+      renderer.domElement.style.cursor = 'grabbing';
+    };
+    const handlePointerMove = (event) => {
+      setPointerFromEvent(event);
+      if (cameraState.dragging) {
+        const dx = event.clientX - cameraState.dragX;
+        const dy = event.clientY - cameraState.dragY;
+        cameraState.dragX = event.clientX;
+        cameraState.dragY = event.clientY;
+        cameraState.targetTheta -= dx * 0.006;
+        cameraState.targetPhi = Math.min(1.72, Math.max(0.82, cameraState.targetPhi - dy * 0.005));
+        return;
+      }
+      if (onSelectRef.current) {
+        raycaster.setFromCamera(pointer, camera);
+        const hit = raycaster.intersectObjects(clickable, false)[0];
+        renderer.domElement.style.cursor = hit ? 'pointer' : 'grab';
+      }
+    };
+    const handlePointerUp = (event) => {
+      if (cameraState.dragging && Math.hypot(event.clientX - cameraState.dragX, event.clientY - cameraState.dragY) < 6) {
+        setPointerFromEvent(event);
+        raycaster.setFromCamera(pointer, camera);
+        const hit = raycaster.intersectObjects(clickable, false)[0];
+        if (hit?.object?.userData?.category && onSelectRef.current) {
+          onSelectRef.current(hit.object.userData.category);
+        }
+      }
+      cameraState.dragging = false;
+      renderer.domElement.style.cursor = 'grab';
+    };
+    const handleWheel = (event) => {
+      event.preventDefault();
+      cameraState.targetRadius = Math.min(12.4, Math.max(6.2, cameraState.targetRadius + event.deltaY * 0.003));
+    };
+
+    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.style.touchAction = 'none';
+    renderer.domElement.addEventListener('pointerdown', handlePointerDown);
+    renderer.domElement.addEventListener('pointermove', handlePointerMove);
+    renderer.domElement.addEventListener('pointerup', handlePointerUp);
+    renderer.domElement.addEventListener('pointerleave', handlePointerUp);
+    renderer.domElement.addEventListener('wheel', handleWheel, { passive: false });
+
+    let frameId = 0;
+    let lastTime = performance.now();
+    const clockStart = lastTime;
+
+    const renderFrame = (now) => {
+      frameId = requestAnimationFrame(renderFrame);
+      const delta = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      const elapsed = (now - clockStart) / 1000;
+      const motionScale = prefersReduced || !stateRef.current.motion ? 0 : 1;
+
+      const latest = stateRef.current;
+      const activeSet = new Set(latest.activeCategories || []);
+      const selected = latest.selectedCategory;
+      const score = Math.max(0, Math.min(100, Number(latest.riskScore) || 0));
+      const riskIntensity = score / 100;
+
+      cameraState.theta += (cameraState.targetTheta - cameraState.theta) * 0.08;
+      cameraState.phi += (cameraState.targetPhi - cameraState.phi) * 0.08;
+      cameraState.radius += (cameraState.targetRadius - cameraState.radius) * 0.08;
+      const drift = motionScale * 0.00035;
+      const theta = cameraState.theta + elapsed * drift + cameraState.pointerX * 0.06 * motionScale;
+      const phi = cameraState.phi - cameraState.pointerY * 0.04 * motionScale;
+      camera.position.set(
+        cameraTarget.x + cameraState.radius * Math.sin(phi) * Math.sin(theta),
+        cameraTarget.y + cameraState.radius * Math.cos(phi),
+        cameraTarget.z + cameraState.radius * Math.sin(phi) * Math.cos(theta)
+      );
+      camera.lookAt(cameraTarget);
+
+      root.rotation.y += delta * (0.06 + riskIntensity * 0.05) * motionScale;
+      halo.rotation.z += delta * 0.09 * motionScale;
+      haloTwo.rotation.z -= delta * 0.06 * motionScale;
+      core.rotation.x += delta * 0.22 * motionScale;
+      core.rotation.y += delta * 0.3 * motionScale;
+      coreShell.rotation.y -= delta * 0.16 * motionScale;
+      coreShell.rotation.x += delta * 0.1 * motionScale;
+      particles.rotation.y += delta * 0.012 * motionScale;
+
+      const pulse = 1 + Math.sin(elapsed * 2.2) * 0.04 * motionScale;
+      core.scale.setScalar(pulse + riskIntensity * 0.12);
+      core.material.emissiveIntensity = 0.14 + riskIntensity * 0.7 + Math.sin(elapsed * 3.1) * 0.05 * motionScale;
+
+      orbiters.forEach((orbiter, index) => {
+        const angle = elapsed * (0.34 + index * 0.06) * motionScale + index * 1.32;
+        const radius = 1.5 + index * 0.34;
+        orbiter.position.set(
+          Math.cos(angle) * radius,
+          Math.sin(angle * 1.7 + index) * 0.42,
+          Math.sin(angle) * radius
+        );
+      });
+
+      CATEGORY_ORDER.forEach((category, index) => {
+        const entry = categoryObjects[category];
+        const isActive = activeSet.has(category);
+        const isSelected = selected === category;
+        const count = latest.categoryCounts?.[category] || 0;
+        const activity = Math.min(1, count / 6);
+        const floatY = Math.sin(elapsed * (0.8 + index * 0.16) + index * 1.4) * 0.11 * motionScale;
+        const targetScale = isSelected ? 1.24 : isActive ? 1.1 + activity * 0.12 : 0.86 + activity * 0.12;
+        const targetEmissive = isSelected ? 0.9 : isActive ? 0.5 + activity * 0.4 : 0.05 + activity * 0.14;
+        const targetOpacity = isActive || isSelected ? 1 : 0.52 + activity * 0.25;
+
+        entry.group.position.y = entry.baseY + floatY;
+        entry.group.rotation.y += delta * (0.22 + activity * 0.4) * motionScale;
+        entry.mesh.rotation.x += delta * 0.18 * motionScale;
+        entry.mesh.rotation.z += delta * 0.1 * motionScale;
+        entry.mesh.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.08);
+        entry.mesh.material.emissiveIntensity += (targetEmissive - entry.mesh.material.emissiveIntensity) * 0.08;
+        entry.mesh.material.opacity += (targetOpacity - entry.mesh.material.opacity) * 0.08;
+        entry.shell.material.opacity += ((isActive || isSelected ? 0.34 : 0.1) - entry.shell.material.opacity) * 0.08;
+        entry.pedestal.rotation.z += delta * 0.3 * motionScale;
+        entry.pedestal.material.opacity += ((isSelected ? 0.95 : isActive ? 0.65 : 0.25) - entry.pedestal.material.opacity) * 0.08;
+      });
+
+      rimLight.intensity = 1.8 + riskIntensity * 0.9 + Math.sin(elapsed * 1.6) * 0.14 * motionScale;
+      renderer.render(scene, camera);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      const nextWidth = Math.max(mount.clientWidth, 240);
+      const nextHeight = Math.max(mount.clientHeight, 240);
+      renderer.setSize(nextWidth, nextHeight);
+      camera.aspect = nextWidth / nextHeight;
+      camera.updateProjectionMatrix();
+    });
+    resizeObserver.observe(mount);
+
+    frameId = requestAnimationFrame(renderFrame);
+    setReady(true);
+
+    return () => {
+      cancelAnimationFrame(frameId);
+      resizeObserver.disconnect();
+      renderer.domElement.removeEventListener('pointerdown', handlePointerDown);
+      renderer.domElement.removeEventListener('pointermove', handlePointerMove);
+      renderer.domElement.removeEventListener('pointerup', handlePointerUp);
+      renderer.domElement.removeEventListener('pointerleave', handlePointerUp);
+      renderer.domElement.removeEventListener('wheel', handleWheel);
+      disposeObject(root);
+      disposeObject(particles);
+      envMap.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
+    };
+  }, [variant]);
+
+  return (
+    <div className={`nexus-scene ${ready ? 'is-ready' : ''} ${failed ? 'is-fallback' : ''} ${className}`} ref={mountRef}>
+      {failed && (
+        <div className="nexus-scene-fallback" role="img" aria-label="NEXUS compound risk visualisation">
+          <span>EQUIPMENT</span>
+          <span>ACTIVITY</span>
+          <span>ENVIRONMENT</span>
+          <b>N</b>
+        </div>
+      )}
+    </div>
+  );
+}
