@@ -10,86 +10,86 @@ const VARIANT_MAP = {
   // Evidence states: neutral outline for active; colour only for exceptions
   active: {
     label: 'Active',
-    classes: 'bg-transparent text-slate-200 border-border-strong',
+    classes: 'bg-transparent text-text border-border-strong',
     Icon: ActivityIcon,
   },
   resolved: {
     label: 'Resolved',
-    classes: 'bg-emerald-950/70 text-emerald-200 border-emerald-500/50',
+    classes: 'bg-[#e9f5ef] text-[#235740] border-[#b9dccd]',
     Icon: CheckCircleIcon,
   },
   expired: {
     label: 'Expired',
-    classes: 'bg-slate-800/80 text-slate-300 border-slate-600',
+    classes: 'bg-[#f2efe9] text-muted border-[#d6cec2]',
     Icon: ClockIcon,
   },
   superseded: {
     label: 'Superseded (replaced by newer reading)',
-    classes: 'bg-violet-950/50 text-violet-200 border-violet-400/50',
+    classes: 'bg-[#edf2f9] text-[#2f4f77] border-[#c9d6e8]',
     Icon: ActivityIcon,
   },
   // Late tag
   late: {
     label: 'Late',
-    classes: 'bg-amber-950/70 text-amber-200 border-amber-500/60',
+    classes: 'bg-[#fbf2df] text-[#8a611a] border-[#e4cd9c]',
     Icon: ClockIcon,
   },
   // Feed status
   ok: {
     label: 'OK',
-    classes: 'bg-emerald-950/60 text-emerald-200 border-emerald-600/50',
+    classes: 'bg-[#e9f5ef] text-[#235740] border-[#b9dccd]',
     Icon: CheckCircleIcon,
   },
   stale: {
     label: 'Stale',
-    classes: 'bg-amber-950/70 text-amber-200 border-amber-500/60',
+    classes: 'bg-[#fbf2df] text-[#8a611a] border-[#e4cd9c]',
     Icon: ClockIcon,
   },
   degraded: {
     label: 'Degraded',
-    classes: 'bg-orange-950/70 text-orange-200 border-orange-500/60',
+    classes: 'bg-[#fbf2df] text-[#8a611a] border-[#e4cd9c]',
     Icon: AlertTriangleIcon,
   },
   missing: {
     label: 'Missing',
-    classes: 'bg-slate-900 text-slate-300 border-slate-600 border-dashed',
+    classes: 'bg-[#fbf9f5] text-muted border-[#d6cec2] border-dashed',
     Icon: ClockIcon,
   },
   // Alert lifecycle statuses
   alert_active: {
     label: 'Open',
-    classes: 'bg-sky-950/40 text-sky-200 border-sky-500/40',
+    classes: 'bg-[#edf2f9] text-[#2f4f77] border-[#c9d6e8]',
     Icon: AlertTriangleIcon,
   },
   acknowledged: {
     label: 'Acknowledged',
-    classes: 'bg-sky-950/70 text-sky-200 border-sky-500/60',
+    classes: 'bg-[#edf2f9] text-[#2f4f77] border-[#c9d6e8]',
     Icon: EyeIcon,
   },
   investigating: {
     label: 'Investigating',
-    classes: 'bg-amber-950/70 text-amber-200 border-amber-500/60',
+    classes: 'bg-[#fbf2df] text-[#8a611a] border-[#e4cd9c]',
     Icon: ActivityIcon,
   },
   closed: {
     label: 'Closed',
-    classes: 'bg-slate-800 text-slate-300 border-slate-600',
+    classes: 'bg-[#f2efe9] text-muted border-[#d6cec2]',
     Icon: CheckCircleIcon,
   },
   // Reading states
   normal: {
     label: 'Normal',
-    classes: 'bg-emerald-950/50 text-emerald-200 border-emerald-600/40',
+    classes: 'bg-[#e9f5ef] text-[#235740] border-[#b9dccd]',
     Icon: CheckCircleIcon,
   },
   watch: {
     label: 'Watch',
-    classes: 'bg-amber-950/60 text-amber-200 border-amber-500/50',
+    classes: 'bg-[#fbf2df] text-[#8a611a] border-[#e4cd9c]',
     Icon: EyeIcon,
   },
   anomaly: {
     label: 'Anomaly',
-    classes: 'bg-rose-950/70 text-rose-200 border-rose-500/60',
+    classes: 'bg-[#fbebea] text-[#a8332c] border-[#e8b5b1]',
     Icon: AlertTriangleIcon,
   },
 };
@@ -97,7 +97,7 @@ const VARIANT_MAP = {
 export default function StatusChip({ variant, labelOverride, title }) {
   const cfg = VARIANT_MAP[variant] || {
     label: String(variant || 'unknown'),
-    classes: 'bg-surface-2 text-slate-300 border-border',
+    classes: 'bg-surface-2 text-muted border-border',
     Icon: ActivityIcon,
   };
   const Icon = cfg.Icon;

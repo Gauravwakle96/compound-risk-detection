@@ -12,10 +12,10 @@ function disposeObject(object) {
 }
 
 const LEVEL_COLOR = {
-  low: '#6fd3a4',
-  medium: '#f0c36b',
-  high: '#ff9d73',
-  critical: '#ff6b6b',
+  low: '#3e9170',
+  medium: '#b07d22',
+  high: '#b84a1c',
+  critical: '#b03a32',
 };
 
 export default function FacilityScene({ zones = [], selectedZone = null, onSelectZone = null }) {
@@ -45,7 +45,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.04;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     mount.appendChild(renderer.domElement);
@@ -56,7 +56,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
     renderer.domElement.style.touchAction = 'none';
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog('#0a0b0d', 16, 36);
+    scene.fog = new THREE.Fog('#f5f2ec', 16, 36);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 120);
     const cam = {
@@ -71,8 +71,8 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
       dragY: 0,
     };
 
-    scene.add(new THREE.HemisphereLight('#ffd9c2', '#161c28', 0.85));
-    const keyLight = new THREE.DirectionalLight('#fff0e0', 2.2);
+    scene.add(new THREE.HemisphereLight('#ffffff', '#cbb9a3', 1.2));
+    const keyLight = new THREE.DirectionalLight('#fff6ea', 1.9);
     keyLight.position.set(9, 14, 9);
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -81,23 +81,23 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
     keyLight.shadow.camera.top = 14;
     keyLight.shadow.camera.bottom = -14;
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight('#ff7a45', 2.4);
+    const rimLight = new THREE.DirectionalLight('#ff9a66', 0.9);
     rimLight.position.set(-9, 4, -7);
     scene.add(rimLight);
 
     const ground = new THREE.Mesh(
       new THREE.CircleGeometry(16, 96),
-      new THREE.MeshStandardMaterial({ color: '#15171c', roughness: 0.92, metalness: 0.18 })
+      new THREE.MeshStandardMaterial({ color: '#e9e2d7', roughness: 0.92, metalness: 0.05 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
     ground.receiveShadow = true;
     scene.add(ground);
 
-    const grid = new THREE.GridHelper(26, 26, '#5a4034', '#262a33');
+    const grid = new THREE.GridHelper(26, 26, '#c9b8a6', '#ddd3c5');
     grid.position.y = 0.01;
     grid.material.transparent = true;
-    grid.material.opacity = 0.62;
+    grid.material.opacity = 0.6;
     scene.add(grid);
 
     const zoneLayouts = [
@@ -122,10 +122,10 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
       const tint = LEVEL_COLOR[level] || LEVEL_COLOR.low;
 
       const baseMaterial = new THREE.MeshPhysicalMaterial({
-        color: active ? '#3b2b23' : '#24272e',
-        roughness: 0.52,
-        metalness: 0.42,
-        clearcoat: 0.55,
+        color: active ? '#f2d8c4' : '#fbf8f3',
+        roughness: 0.5,
+        metalness: 0.08,
+        clearcoat: 0.4,
         clearcoatRoughness: 0.35,
       });
       const body = new THREE.Mesh(new THREE.BoxGeometry(layout.w, layout.h, layout.d), baseMaterial);
@@ -137,9 +137,9 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
       clickable.push(body);
 
       const roofMaterial = new THREE.MeshStandardMaterial({
-        color: active ? '#ff7a45' : '#343946',
-        roughness: 0.38,
-        metalness: 0.52,
+        color: active ? '#d1521f' : '#cfc3b2',
+        roughness: 0.42,
+        metalness: 0.1,
       });
       const roof = new THREE.Mesh(
         new THREE.BoxGeometry(layout.w * 0.88, 0.16, layout.d * 0.88),
@@ -156,7 +156,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
         new THREE.MeshStandardMaterial({
           color: tint,
           emissive: tint,
-          emissiveIntensity: active ? 0.65 : 0.12,
+          emissiveIntensity: active ? 0.42 : 0.1,
           roughness: 0.34,
           metalness: 0.4,
         })
@@ -167,7 +167,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
       const beaconMaterial = new THREE.MeshStandardMaterial({
         color: tint,
         emissive: tint,
-        emissiveIntensity: active ? 1.2 : 0.25,
+        emissiveIntensity: active ? 0.95 : 0.3,
         roughness: 0.25,
         metalness: 0.4,
       });
@@ -177,7 +177,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
 
       const mast = new THREE.Mesh(
         new THREE.CylinderGeometry(0.025, 0.025, 0.36, 10),
-        new THREE.MeshStandardMaterial({ color: '#7f8794', metalness: 0.75, roughness: 0.28 })
+        new THREE.MeshStandardMaterial({ color: '#8b8478', metalness: 0.6, roughness: 0.3 })
       );
       mast.position.set(0, layout.h + 0.24, 0);
       group.add(mast);
@@ -187,7 +187,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
         new THREE.MeshStandardMaterial({
           color: tint,
           emissive: tint,
-          emissiveIntensity: active ? 0.9 : 0.2,
+          emissiveIntensity: active ? 0.6 : 0.15,
           metalness: 0.5,
           roughness: 0.28,
           transparent: true,
@@ -331,7 +331,7 @@ export default function FacilityScene({ zones = [], selectedZone = null, onSelec
           : 0.3;
       });
 
-      rimLight.intensity = 1.6 + Math.sin(elapsed * 1.4) * 0.18 * motionScale;
+      rimLight.intensity = 0.8 + Math.sin(elapsed * 1.4) * 0.12 * motionScale;
       renderer.render(scene, camera);
     };
 

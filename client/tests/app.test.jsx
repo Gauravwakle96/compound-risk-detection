@@ -265,7 +265,7 @@ describe('Compound Risk Monitor client', () => {
       />
     );
     expect(notStartedHtml).toContain('Start Scenario');
-    expect(notStartedHtml).toContain('bg-sky-400');
+    expect(notStartedHtml).toContain('bg-[#d1521f]');
     expect(notStartedHtml).toContain('Press Start Scenario to begin.');
     expect(notStartedHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*?Step<\/button>/);
     expect(notStartedHtml).toMatch(/<button[^>]*disabled=""[^>]*>.*?Auto-play<\/button>/);
@@ -288,6 +288,6 @@ describe('Compound Risk Monitor client', () => {
     );
     expect(startedHtml).toContain('Replay scenario');
     expect(startedHtml).not.toContain('Press Start Scenario to begin.');
-    expect(startedHtml).not.toContain('bg-sky-400');
+    expect(startedHtml).not.toContain('bg-[#d1521f]');
   });
 });

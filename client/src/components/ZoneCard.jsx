@@ -33,7 +33,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
                 <button
                   type="button"
                   onClick={() => onNavigate(`/incidents/${openAlert.alert_id}`)}
-                  className="text-xs font-mono text-sky-300 hover:text-sky-100 underline underline-offset-2"
+                  className="text-xs font-mono text-[#3d6b9d] hover:text-[#2f4f77] underline underline-offset-2"
                 >
                   {openAlert.alert_id}
                 </button>
@@ -48,12 +48,12 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <ConfidenceMeter score={zone.confidence_score} />
           {isCompound ? (
-            <span className="inline-flex items-center gap-1.5 rounded border border-rose-500/60 bg-rose-950/60 px-2 py-0.5 text-xs font-medium text-rose-200">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#e8b5b1] bg-[#fbebea] px-2 py-0.5 text-xs font-medium text-[#a8332c]">
               <LayersIcon className="w-3.5 h-3.5 shrink-0" />
               Compound active
             </span>
           ) : hasIsolated ? (
-            <span className="inline-flex items-center gap-1.5 rounded border border-sky-500/50 bg-sky-950/60 px-2 py-0.5 text-xs font-medium text-sky-200">
+            <span className="inline-flex items-center gap-1.5 rounded border border-[#c9d6e8] bg-[#edf2f9] px-2 py-0.5 text-xs font-medium text-[#2f4f77]">
               <AlertTriangleIcon className="w-3.5 h-3.5 shrink-0" />
               Isolated (single category)
             </span>
@@ -66,7 +66,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
         </div>
 
         {hasIsolated && (
-          <div className="rounded-md border border-sky-500/40 bg-sky-950/30 px-3 py-2 text-xs text-sky-100">
+          <div className="rounded-md border border-[#c9d6e8] bg-[#edf2f9] px-3 py-2 text-xs text-[#2f4f77]">
             Single-category anomaly detected — <strong className="font-semibold">not compound</strong> (no cross-category correlation bonus).
           </div>
         )}
@@ -94,7 +94,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
                   className="flex items-center justify-between gap-2 rounded border border-border bg-surface-2/80 px-2.5 py-1.5 text-xs"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="font-medium text-slate-200">
+                    <span className="font-medium text-text">
                       {formatCategoryLabel(category)}
                     </span>
                     {feed.reasons &&
@@ -146,14 +146,14 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
                         {cond.machine_id}
                       </span>
                     </div>
-                    <span className="font-mono tabular-nums text-xs font-semibold text-amber-200">
+                    <span className="font-mono tabular-nums text-xs font-semibold text-[#8a611a]">
                       +{cond.contribution} pts
                     </span>
                   </div>
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                     <span>
                       {formatCategoryLabel(cond.category)} ·{' '}
-                      <span className="font-mono tabular-nums text-slate-200">
+                      <span className="font-mono tabular-nums text-text">
                         {formatReadingValue(cond.value, cond.unit)}
                       </span>
                       {cond.z_score !== null && cond.z_score !== undefined && (
@@ -175,7 +175,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
-              <EyeIcon className="w-3.5 h-3.5 text-amber-300" />
+              <EyeIcon className="w-3.5 h-3.5 text-[#9a6c1c]" />
               Watch Readings ({watchReadings.length})
             </span>
             <span className="text-[11px] text-muted">Display only · unscored</span>
@@ -189,12 +189,12 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
               {watchReadings.map((w) => (
                 <li
                   key={w.event_id}
-                  className="rounded border border-amber-500/40 bg-amber-950/20 px-2.5 py-2 text-xs space-y-1"
+                  className="rounded border border-[#e4cd9c] bg-[#fbf2df] px-2.5 py-2 text-xs space-y-1"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-amber-100">
+                    <span className="font-medium text-[#7d5716]">
                       {formatSignalLabel(w.signal_type)}
-                      <span className="ml-1.5 font-mono text-[11px] text-amber-200/70">
+                      <span className="ml-1.5 font-mono text-[11px] text-[#8a611a]/70">
                         {w.machine_id}
                       </span>
                     </span>
@@ -203,7 +203,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
                     <span>
                       Value:{' '}
-                      <span className="font-mono tabular-nums text-slate-200">
+                      <span className="font-mono tabular-nums text-text">
                         {formatReadingValue(w.value, w.unit)}
                       </span>
                       <span className="ml-1.5 font-mono tabular-nums">
@@ -232,7 +232,7 @@ export default function ZoneCard({ zone, asOf, openAlert, onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate(`/incidents/${openAlert.alert_id}`)}
-            className="rounded border border-accent/50 bg-accent-bg/60 px-2.5 py-1 font-medium text-sky-100 hover:bg-accent-bg"
+            className="rounded border border-accent/50 bg-accent-bg/60 px-2.5 py-1 font-medium text-[#2f4f77] hover:bg-accent-bg"
           >
             Inspect incident
           </button>

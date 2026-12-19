@@ -22,17 +22,17 @@ function createStudioEnvironment(renderer) {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-  gradient.addColorStop(0, '#fff8ee');
-  gradient.addColorStop(0.42, '#efe4d4');
-  gradient.addColorStop(0.72, '#b9a58c');
-  gradient.addColorStop(1, '#2c2925');
+  gradient.addColorStop(0, '#fffdf8');
+  gradient.addColorStop(0.42, '#f3ece1');
+  gradient.addColorStop(0.72, '#d8c9b4');
+  gradient.addColorStop(1, '#efe8dd');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 512, 256);
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
   ctx.ellipse(150, 52, 95, 38, -0.2, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(240,120,67,0.55)';
+  ctx.fillStyle = 'rgba(209,82,31,0.30)';
   ctx.beginPath();
   ctx.ellipse(392, 104, 76, 30, 0.25, 0, Math.PI * 2);
   ctx.fill();
@@ -51,10 +51,10 @@ function createParticles(count) {
   const positions = new Float32Array(count * 3);
   const colors = new Float32Array(count * 3);
   const palette = [
-    new THREE.Color('#f07843'),
-    new THREE.Color('#6f8fbb'),
-    new THREE.Color('#559477'),
-    new THREE.Color('#d8c8b2'),
+    new THREE.Color('#d9632f'),
+    new THREE.Color('#4f74a3'),
+    new THREE.Color('#3f7f66'),
+    new THREE.Color('#b9a58c'),
   ];
   for (let index = 0; index < count; index += 1) {
     const radius = 4.2 + Math.random() * 6.5;
@@ -74,7 +74,7 @@ function createParticles(count) {
     size: 0.045,
     vertexColors: true,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.42,
     depthWrite: false,
     sizeAttenuation: true,
   });
@@ -135,7 +135,7 @@ export default function NexusScene({
     renderer.setSize(width, height);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.04;
     mount.appendChild(renderer.domElement);
     renderer.domElement.style.display = 'block';
     renderer.domElement.style.width = '100%';
@@ -159,15 +159,15 @@ export default function NexusScene({
       pointerY: 0,
     };
 
-    const ambient = new THREE.HemisphereLight('#ffe3cf', '#141821', 0.9);
+    const ambient = new THREE.HemisphereLight('#ffffff', '#cbb9a3', 1.15);
     scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight('#fff0e0', 2.2);
+    const keyLight = new THREE.DirectionalLight('#fff6ea', 2.0);
     keyLight.position.set(5, 8, 6);
     scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight('#ff7a45', 2.4);
+    const rimLight = new THREE.DirectionalLight('#ff9a66', 1.15);
     rimLight.position.set(-7, 2, -5);
     scene.add(rimLight);
-    const fillLight = new THREE.PointLight('#9cc7ff', 1.3, 28);
+    const fillLight = new THREE.PointLight('#bcd7ff', 0.95, 28);
     fillLight.position.set(-4, -3, 5);
     scene.add(fillLight);
 
@@ -177,11 +177,11 @@ export default function NexusScene({
     const backdrop = new THREE.Mesh(
       new THREE.CircleGeometry(11.5, 64),
       new THREE.MeshStandardMaterial({
-        color: '#181b21',
+        color: '#f1ece4',
         roughness: 0.95,
         metalness: 0,
         transparent: true,
-        opacity: 0.5,
+        opacity: 0.65,
       })
     );
     backdrop.position.set(0, -2.05, -3.2);
@@ -191,7 +191,7 @@ export default function NexusScene({
     const halo = new THREE.Mesh(
       new THREE.TorusGeometry(2.15, 0.018, 16, 220),
       new THREE.MeshStandardMaterial({
-        color: '#4b5262',
+        color: '#b6aca0',
         metalness: 0.9,
         roughness: 0.22,
         transparent: true,
@@ -204,7 +204,7 @@ export default function NexusScene({
     const haloTwo = new THREE.Mesh(
       new THREE.TorusGeometry(2.72, 0.008, 12, 200),
       new THREE.MeshStandardMaterial({
-        color: '#ff7a45',
+        color: '#d1521f',
         metalness: 0.7,
         roughness: 0.35,
         transparent: true,
@@ -218,13 +218,13 @@ export default function NexusScene({
     const core = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.62, 2),
       new THREE.MeshPhysicalMaterial({
-        color: '#2c2a27',
-        metalness: 0.86,
+        color: '#3c3833',
+        metalness: 0.8,
         roughness: 0.2,
         clearcoat: 0.9,
         clearcoatRoughness: 0.16,
-        emissive: '#f07843',
-        emissiveIntensity: 0.14,
+        emissive: '#d9632f',
+        emissiveIntensity: 0.2,
       })
     );
     root.add(core);
@@ -232,28 +232,28 @@ export default function NexusScene({
     const coreShell = new THREE.Mesh(
       new THREE.IcosahedronGeometry(0.88, 1),
       new THREE.MeshBasicMaterial({
-        color: '#f07843',
+        color: '#d9632f',
         wireframe: true,
         transparent: true,
-        opacity: 0.28,
+        opacity: 0.32,
       })
     );
     root.add(coreShell);
 
     const orbitGroup = new THREE.Group();
     root.add(orbitGroup);
-    orbitGroup.add(createArcLine(2.05, '#d7c7b2', 0.55, Math.PI / 2.15, 0.2));
-    orbitGroup.add(createArcLine(2.5, '#c6b29a', 0.4, Math.PI / 2.8, -0.5));
-    orbitGroup.add(createArcLine(1.55, '#e4b596', 0.38, Math.PI / 1.8, 0.9));
+    orbitGroup.add(createArcLine(2.05, '#9c8f7e', 0.5, Math.PI / 2.15, 0.2));
+    orbitGroup.add(createArcLine(2.5, '#b3a594', 0.42, Math.PI / 2.8, -0.5));
+    orbitGroup.add(createArcLine(1.55, '#c58d62', 0.48, Math.PI / 1.8, 0.9));
 
     const orbiters = [];
     for (let index = 0; index < 5; index += 1) {
       const orbiter = new THREE.Mesh(
         new THREE.SphereGeometry(0.06 + index * 0.008, 18, 18),
         new THREE.MeshStandardMaterial({
-          color: index % 2 === 0 ? '#f07843' : '#7f8fa4',
-          emissive: index % 2 === 0 ? '#f07843' : '#4f6078',
-          emissiveIntensity: 0.8,
+          color: index % 2 === 0 ? '#d9632f' : '#8ea3c0',
+          emissive: index % 2 === 0 ? '#d9632f' : '#6f88ae',
+          emissiveIntensity: 0.5,
           roughness: 0.28,
           metalness: 0.55,
         })
@@ -343,7 +343,7 @@ export default function NexusScene({
     flowGeometry.setAttribute('position', new THREE.BufferAttribute(flowPositions, 3));
     const flowLines = new THREE.LineSegments(
       flowGeometry,
-      new THREE.LineBasicMaterial({ color: '#ff7a45', transparent: true, opacity: 0.42, depthWrite: false })
+      new THREE.LineBasicMaterial({ color: '#d1521f', transparent: true, opacity: 0.42, depthWrite: false })
     );
     flowLines.visible = false;
     root.add(flowLines);
@@ -470,7 +470,7 @@ export default function NexusScene({
 
       const pulse = 1 + Math.sin(elapsed * 2.2) * 0.04 * motionScale;
       core.scale.setScalar(pulse + riskIntensity * 0.12);
-      core.material.emissiveIntensity = 0.14 + riskIntensity * 0.7 + Math.sin(elapsed * 3.1) * 0.05 * motionScale;
+      core.material.emissiveIntensity = 0.2 + riskIntensity * 0.55 + Math.sin(elapsed * 3.1) * 0.04 * motionScale;
 
       orbiters.forEach((orbiter, index) => {
         const angle = elapsed * (0.34 + index * 0.06) * motionScale + index * 1.32;
@@ -507,7 +507,7 @@ export default function NexusScene({
         entry.pedestal.material.opacity += ((isSelected ? 0.95 : isActive ? 0.65 : 0.25) - entry.pedestal.material.opacity) * 0.08;
       });
 
-      rimLight.intensity = 1.8 + riskIntensity * 0.9 + convergeAmt * 1.1 + Math.sin(elapsed * 1.6) * 0.14 * motionScale;
+      rimLight.intensity = 0.9 + riskIntensity * 0.55 + convergeAmt * 0.5 + Math.sin(elapsed * 1.6) * 0.1 * motionScale;
 
       flowLines.visible = convergeAmt > 0.02;
       if (flowLines.visible) {

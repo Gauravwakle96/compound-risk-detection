@@ -6,19 +6,19 @@ import StatusChip from './StatusChip.jsx';
 const OUTCOME_STYLES = {
   accepted: {
     label: 'Accepted',
-    classes: 'border-emerald-500/50 bg-emerald-950/60 text-emerald-200',
+    classes: 'border-[#b9dccd] bg-[#e9f5ef] text-[#235740]',
   },
   late: {
     label: 'Accepted (Late)',
-    classes: 'border-amber-500/60 bg-amber-950/60 text-amber-200',
+    classes: 'border-[#e4cd9c] bg-[#fbf2df] text-[#8a611a]',
   },
   duplicate: {
     label: 'Duplicate ignored (HTTP 409)',
-    classes: 'border-sky-500/60 bg-sky-950/60 text-sky-200',
+    classes: 'border-[#c9d6e8] bg-[#edf2f9] text-[#2f4f77]',
   },
   invalid: {
     label: 'Invalid (HTTP 422)',
-    classes: 'border-rose-500/60 bg-rose-950/60 text-rose-200',
+    classes: 'border-[#e8b5b1] bg-[#fbebea] text-[#a8332c]',
   },
 };
 
@@ -61,13 +61,13 @@ export default function StepOutcomeCard({
       </div>
 
       {result.error?.message && (
-        <div className="rounded border border-sky-500/40 bg-sky-950/30 px-2.5 py-1.5 text-xs text-sky-100">
+        <div className="rounded border border-[#c9d6e8] bg-[#edf2f9] px-2.5 py-1.5 text-xs text-[#2f4f77]">
           {result.error.message}
         </div>
       )}
 
       {presenterHint && (
-        <div className="rounded border border-border bg-surface-2/80 px-2.5 py-1.5 text-[11px] text-slate-200">
+        <div className="rounded border border-border bg-surface-2/80 px-2.5 py-1.5 text-[11px] text-text">
           <span className="font-semibold uppercase tracking-wider text-accent mr-1.5">
             Presenter hint:
           </span>
@@ -76,7 +76,7 @@ export default function StepOutcomeCard({
       )}
 
       {evt && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-200">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-text">
           <span>
             <span className="font-mono text-accent">{evt.zone_id}</span> ·{' '}
             <span className="font-mono">{evt.machine_id}</span>
@@ -109,7 +109,7 @@ export default function StepOutcomeCard({
           <button
             type="button"
             onClick={() => onNavigate(`/incidents/${ac.alert_id}`)}
-            className="rounded border border-current/40 bg-black/25 px-2.5 py-1 font-semibold text-risk-high-text hover:bg-black/40"
+            className="rounded border border-current/40 bg-[#faf5ec] px-2.5 py-1 font-semibold text-risk-high-text hover:bg-[#f5eee2]"
           >
             Inspect incident
           </button>
@@ -117,8 +117,8 @@ export default function StepOutcomeCard({
       )}
 
       {ac.type === 'updated' && (
-        <div className="rounded-md border border-amber-500/60 bg-amber-950/40 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="text-amber-100">
+        <div className="rounded-md border border-[#e4cd9c] bg-[#fbf2df] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="text-[#7d5716]">
             <strong>Incident updated:</strong>{' '}
             <span className="font-mono">{ac.alert_id}</span> · Risk{' '}
             <span className="font-mono tabular-nums font-semibold">
@@ -128,7 +128,7 @@ export default function StepOutcomeCard({
           <button
             type="button"
             onClick={() => onNavigate(`/incidents/${ac.alert_id}`)}
-            className="rounded border border-amber-400/50 bg-black/25 px-2.5 py-1 font-semibold text-amber-100 hover:bg-black/40"
+            className="rounded border border-[#e4cd9c] bg-[#faf5ec] px-2.5 py-1 font-semibold text-[#7d5716] hover:bg-[#f5eee2]"
           >
             Inspect incident
           </button>
@@ -137,7 +137,7 @@ export default function StepOutcomeCard({
 
       {ac.type === 'none' && (
         <div className="rounded-md border border-border bg-surface-2 px-3 py-1.5 text-xs text-muted">
-          Alert impact: <span className="text-slate-200">No alert created or updated</span>
+          Alert impact: <span className="text-text">No alert created or updated</span>
         </div>
       )}
 

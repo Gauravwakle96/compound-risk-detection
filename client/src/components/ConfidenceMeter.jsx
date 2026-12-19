@@ -2,17 +2,17 @@ export default function ConfidenceMeter({ score, compact = false }) {
   const hasScore = typeof score === 'number' && Number.isFinite(score);
   const clamped = hasScore ? Math.max(0, Math.min(100, score)) : 0;
 
-  let barTone = 'bg-emerald-400';
-  let textTone = 'text-slate-100';
+  let barTone = 'bg-[#3e9170]';
+  let textTone = 'text-text';
   if (!hasScore) {
-    barTone = 'bg-slate-600';
+    barTone = 'bg-[#c9c0b3]';
     textTone = 'text-muted';
   } else if (clamped < 60) {
-    barTone = 'bg-amber-400';
-    textTone = 'text-amber-200';
+    barTone = 'bg-[#c08a2a]';
+    textTone = 'text-[#8a611a]';
   } else if (clamped < 90) {
-    barTone = 'bg-sky-400';
-    textTone = 'text-sky-100';
+    barTone = 'bg-[#d1521f]';
+    textTone = 'text-[#2f4f77]';
   }
 
   return (

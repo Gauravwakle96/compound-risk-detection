@@ -14,9 +14,9 @@ const CAT_LABEL = {
   environmental: 'Environment',
 };
 const CAT_COLOR = {
-  equipment: '#d87849',
-  activity: '#6f8fbb',
-  environmental: '#559477',
+  equipment: '#c05c2d',
+  activity: '#4f74a3',
+  environmental: '#3f7f66',
 };
 
 export default function RiskIntelligenceView({ state, onNavigate }) {

@@ -3,7 +3,7 @@ const fmt=n=>String(n).padStart(2,'0');
 export default function AnalyticsView({state,onNavigate}){
  const zones=state?.zones||[],alerts=state?.alerts||[],events=state?.recent_events||[];
  const open=alerts.filter(a=>a.status!=='closed'),compound=zones.filter(z=>z.compound_active).length;
- const cats=['equipment','activity','environmental'],labels=['Equipment','Activity','Environment'],colors=['#d87849','#6f8fbb','#559477'];
+ const cats=['equipment','activity','environmental'],labels=['Equipment','Activity','Environment'],colors=['#c05c2d','#4f74a3','#3f7f66'];
  const categoryData=cats.map((c,i)=>({label:labels[i],count:events.filter(e=>e.category===c).length,color:colors[i]}));
  const max=Math.max(1,...categoryData.map(x=>x.count));
  const feedStatuses=zones.flatMap(z=>Object.values(z.feeds||{}));

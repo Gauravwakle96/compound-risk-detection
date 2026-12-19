@@ -197,10 +197,10 @@ export default function SimulatorView({
             </span>
             {ingest && (
               <div className="hidden sm:flex items-center gap-2 rounded border border-border bg-surface-2 px-2.5 py-0.5 text-xs font-mono tabular-nums">
-                <span className="text-emerald-300">accepted {ingest.accepted}</span>
-                <span className="text-amber-300">late {ingest.late}</span>
-                <span className="text-sky-300">duplicate {ingest.duplicate}</span>
-                <span className="text-rose-300">invalid {ingest.invalid}</span>
+                <span className="text-[#2f7d5c]">accepted {ingest.accepted}</span>
+                <span className="text-[#9a6c1c]">late {ingest.late}</span>
+                <span className="text-[#3d6b9d]">duplicate {ingest.duplicate}</span>
+                <span className="text-[#a8332c]">invalid {ingest.invalid}</span>
               </div>
             )}
           </div>
@@ -212,8 +212,8 @@ export default function SimulatorView({
               onClick={handleStart}
               className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors disabled:opacity-50 ${
                 showStartHint
-                  ? 'border-sky-300 bg-sky-400 text-slate-950 hover:bg-sky-300 shadow-sm shadow-sky-500/25'
-                  : 'border-accent/60 bg-accent-bg text-sky-100 hover:bg-accent-bg/80'
+                  ? 'border-[#d1521f] bg-[#d1521f] text-white hover:bg-[#e06430] shadow-sm shadow-[#d1521f]/20'
+                  : 'border-accent/60 bg-accent-bg text-[#2f4f77] hover:bg-accent-bg/80'
               }`}
             >
               {isSelectedStarted ? (
@@ -254,7 +254,7 @@ export default function SimulatorView({
             </button>
 
             {showStartHint && (
-              <span className="text-xs text-sky-200 whitespace-nowrap">
+              <span className="text-xs text-[#2f4f77] whitespace-nowrap">
                 Press Start Scenario to begin.
               </span>
             )}
@@ -316,7 +316,7 @@ export default function SimulatorView({
                           {sc.steps.length} steps
                         </span>
                       </div>
-                      <div className="text-[11px] text-sky-200 truncate">
+                      <div className="text-[11px] text-[#2f4f77] truncate">
                         {meta.expectedOutcome}
                       </div>
                       {isSelected && (
@@ -349,14 +349,14 @@ export default function SimulatorView({
                             ? 'border-accent/60 bg-accent-bg/30 text-text'
                             : isDone
                               ? 'border-border/50 bg-surface-2/40 text-muted'
-                              : 'border-border bg-surface-2/70 text-slate-200'
+                              : 'border-border bg-surface-2/70 text-text'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0 truncate">
                             <span className="font-mono font-semibold mr-1.5">#{idx}</span>
                             {typeof step.dup_of === 'number' ? (
-                              <span className="text-sky-300">
+                              <span className="text-[#3d6b9d]">
                                 Duplicate of step #{step.dup_of}
                               </span>
                             ) : (
@@ -435,7 +435,7 @@ export default function SimulatorView({
           </section>
 
           <details className="rounded-lg border border-border bg-surface">
-            <summary className="cursor-pointer select-none px-4 py-3 text-xs font-semibold text-slate-200 hover:text-text">
+            <summary className="cursor-pointer select-none px-4 py-3 text-xs font-semibold text-text hover:text-text">
               Advanced: inject your own event
             </summary>
             <div className="px-4 pb-4 pt-2 border-t border-border/70">
@@ -553,7 +553,7 @@ export default function SimulatorView({
                 )}
 
                 {manualResult && (
-                  <div className="rounded border border-emerald-500/50 bg-emerald-950/40 px-2.5 py-2 text-xs text-emerald-100">
+                  <div className="rounded border border-[#b9dccd] bg-[#e9f5ef] px-2.5 py-2 text-xs text-[#235740]">
                     Ingested <span className="font-mono">{manualResult.event.event_id}</span> ·
                     state: <strong>{manualResult.reading_state}</strong> · zone risk:{' '}
                     <strong className="font-mono tabular-nums">

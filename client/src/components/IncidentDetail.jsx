@@ -124,7 +124,7 @@ export default function IncidentDetail({
         <AlertTriangleIcon className="w-5 h-5 shrink-0 mt-0.5" />
         <div>
           <div className="font-semibold">Unable to load incident</div>
-          <p className="text-xs mt-1 text-slate-200">{loadError}</p>
+          <p className="text-xs mt-1 text-text">{loadError}</p>
         </div>
       </div>
     );
@@ -163,7 +163,7 @@ export default function IncidentDetail({
         </div>
 
         {isOpenNotCompound && (
-          <div className="rounded-md border border-amber-500/50 bg-amber-950/40 px-3 py-2 text-xs text-amber-100">
+          <div className="rounded-md border border-[#e4cd9c] bg-[#fbf2df] px-3 py-2 text-xs text-[#7d5716]">
             <strong>No longer compound — awaiting supervisor closure.</strong>{' '}
             Conditions no longer span multiple categories; residual risk reflects remaining active evidence until manually closed.
           </div>
@@ -188,7 +188,7 @@ export default function IncidentDetail({
             </div>
           )}
           {detail.explanation?.limits?.length > 0 && (
-            <div className="mt-2 rounded border border-amber-500/40 bg-amber-950/30 px-2.5 py-2 text-xs text-amber-200 space-y-1">
+            <div className="mt-2 rounded border border-[#e4cd9c] bg-[#fbf2df] px-2.5 py-2 text-xs text-[#8a611a] space-y-1">
               <div className="font-semibold text-[11px] uppercase tracking-wider">
                 Data Confidence Limitations
               </div>
@@ -262,16 +262,16 @@ export default function IncidentDetail({
                   return confirmingClose ? (
                     <div
                       key="closed-confirm"
-                      className="flex flex-wrap items-center gap-2 rounded-md border border-emerald-500/60 bg-emerald-950/30 px-3 py-1.5 text-xs"
+                      className="flex flex-wrap items-center gap-2 rounded-md border border-[#b9dccd] bg-[#e9f5ef] px-3 py-1.5 text-xs"
                     >
-                      <span className="text-emerald-100 font-medium">
+                      <span className="text-[#235740] font-medium">
                         Close this incident? This cannot be undone.
                       </span>
                       <button
                         type="button"
                         disabled={submitting}
                         onClick={() => handleTransition('closed')}
-                        className="rounded border border-emerald-400/60 bg-emerald-900/70 px-2.5 py-1 font-semibold text-emerald-50 hover:bg-emerald-800/80 disabled:opacity-50"
+                        className="rounded border border-[#b9dccd] bg-[#dcefe6] px-2.5 py-1 font-semibold text-[#235740] hover:bg-[#c9e5d8] disabled:opacity-50"
                       >
                         {submitting ? 'Closing...' : 'Confirm Close'}
                       </button>
@@ -290,7 +290,7 @@ export default function IncidentDetail({
                       type="button"
                       disabled={submitting}
                       onClick={() => setConfirmingClose(true)}
-                      className="rounded-md border border-emerald-500/60 bg-emerald-950/60 px-3 py-1.5 text-xs font-semibold text-emerald-100 hover:bg-emerald-900/70 disabled:opacity-50"
+                      className="rounded-md border border-[#b9dccd] bg-[#e9f5ef] px-3 py-1.5 text-xs font-semibold text-[#235740] hover:bg-[#dcefe6] disabled:opacity-50"
                     >
                       {t.label}
                     </button>
@@ -302,7 +302,7 @@ export default function IncidentDetail({
                     type="button"
                     disabled={submitting}
                     onClick={() => handleTransition(t.status)}
-                    className="rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-sky-100 hover:bg-accent-bg/80 disabled:opacity-50"
+                    className="rounded-md border border-accent/60 bg-accent-bg px-3 py-1.5 text-xs font-semibold text-[#2f4f77] hover:bg-accent-bg/80 disabled:opacity-50"
                   >
                     {submitting ? 'Updating...' : t.label}
                   </button>
@@ -456,7 +456,7 @@ export default function IncidentDetail({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-text">Playbook Guidance</h3>
             {detail.recommendations?.label && (
-              <span className="rounded border border-amber-500/40 bg-amber-950/30 px-2 py-0.5 text-[11px] text-amber-200">
+              <span className="rounded border border-[#e4cd9c] bg-[#fbf2df] px-2 py-0.5 text-[11px] text-[#8a611a]">
                 {detail.recommendations.label}
               </span>
             )}
@@ -477,7 +477,7 @@ export default function IncidentDetail({
                   <p className="text-muted text-[11px]">{rule.basis}</p>
                 </div>
               ))}
-              <ol className="list-decimal list-inside space-y-1.5 text-xs text-slate-200">
+              <ol className="list-decimal list-inside space-y-1.5 text-xs text-text">
                 {detail.recommendations.steps?.map((step, idx) => (
                   <li key={idx} className="leading-relaxed">
                     {step}
@@ -531,7 +531,7 @@ export default function IncidentDetail({
                   </span>
                 </div>
                 {entry.note && (
-                  <p className="text-slate-200 italic">Note: “{entry.note}”</p>
+                  <p className="text-text italic">Note: “{entry.note}”</p>
                 )}
               </li>
             );

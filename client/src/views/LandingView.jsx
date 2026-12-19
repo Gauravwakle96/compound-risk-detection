@@ -807,7 +807,7 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
                 ) : (
                   events.slice(0, 5).map((event) => (
                     <div key={event.event_id} className="nx-event-row">
-                      <i style={{ background: CATEGORY_META[event.category]?.color || '#f07843' }} />
+                      <i style={{ background: CATEGORY_META[event.category]?.color || '#d9632f' }} />
                       <span>
                         <b>{event.signal_type.replace(/_/g, ' ')}</b>
                         <small>

@@ -46,7 +46,7 @@ export default function IncidentsView({
                 onClick={() => setFilter(opt)}
                 className={`px-2 py-0.5 rounded capitalize transition-colors ${
                   filter === opt
-                    ? 'bg-accent-bg text-sky-100 font-medium'
+                    ? 'bg-accent-bg text-[#2f4f77] font-medium'
                     : 'text-muted hover:text-text'
                 }`}
               >
@@ -67,7 +67,7 @@ export default function IncidentsView({
               <button
                 type="button"
                 onClick={() => onNavigate('/simulator')}
-                className="rounded border border-accent/50 bg-accent-bg/60 px-2.5 py-1 text-xs font-medium text-sky-100 hover:bg-accent-bg"
+                className="rounded border border-accent/50 bg-accent-bg/60 px-2.5 py-1 text-xs font-medium text-[#2f4f77] hover:bg-accent-bg"
               >
                 Run a Simulator Scenario
               </button>
@@ -107,7 +107,7 @@ export default function IncidentsView({
                     </div>
 
                     {notCompoundOpen && (
-                      <div className="text-[11px] text-amber-200">
+                      <div className="text-[11px] text-[#8a611a]">
                         No longer compound — awaiting supervisor closure
                       </div>
                     )}

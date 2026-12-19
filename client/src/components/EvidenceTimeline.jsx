@@ -162,14 +162,14 @@ export default function EvidenceTimeline({ evidence = [], asOf, windowMinutes = 
                           >
                             <span
                               className={`w-3.5 h-3.5 rounded-full border-2 shadow ${theme.dotClass} ${
-                                outsideWindow ? 'ring-2 ring-slate-500/70 ring-offset-1 ring-offset-surface-2' : ''
+                                outsideWindow ? 'ring-2 ring-[#b9b1a4] ring-offset-1 ring-offset-surface-2' : ''
                               } ${isDimmed ? 'opacity-55' : ''}`}
                             />
                             <span
                               className={`absolute left-full ml-1 font-mono text-[10px] px-1 rounded whitespace-nowrap border ${
                                 outsideWindow
-                                  ? 'bg-slate-900/90 text-slate-400 border-slate-600 border-dashed'
-                                  : 'bg-surface/95 text-slate-100 border-border'
+                                  ? 'bg-[#fbf9f5]/95 text-muted border-[#d6cec2] border-dashed'
+                                  : 'bg-surface/95 text-text border-border'
                               }`}
                             >
                               #{idx}
@@ -220,7 +220,7 @@ export default function EvidenceTimeline({ evidence = [], asOf, windowMinutes = 
                   <CategoryChip category={item.category} />
                   <span>{formatAgeFromAsOf(item.timestamp, asOf)}</span>
                   {outsideWindow && (
-                    <span className="text-slate-400">(outside window)</span>
+                    <span className="text-muted">(outside window)</span>
                   )}
                 </div>
               </div>

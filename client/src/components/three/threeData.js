@@ -1,7 +1,7 @@
 export const CATEGORY_META = {
-  equipment: { label: 'Equipment', color: '#f07843', glow: '#ffb48f' },
-  activity: { label: 'Activity', color: '#6f8fbb', glow: '#a9c4ea' },
-  environmental: { label: 'Environment', color: '#559477', glow: '#94d2b4' },
+  equipment: { label: 'Equipment', color: '#d9632f', glow: '#f0a27a' },
+  activity: { label: 'Activity', color: '#4f74a3', glow: '#9db9dd' },
+  environmental: { label: 'Environment', color: '#3f7f66', glow: '#8cc4ab' },
 };
 
 export const CATEGORY_ORDER = ['equipment', 'activity', 'environmental'];
