@@ -8,6 +8,50 @@ import {
   getZoneRisk,
 } from '../components/three/threeData.js';
 
+const CATEGORY_WEIGHTS = { equipment: 30, activity: 25, environmental: 30 };
+const COMPOUND_BONUS = 15;
+const SAMPLE_EVENTS = {
+  equipment: {
+    signal: 'vibration',
+    value: 9.2,
+    unit: 'mm/s',
+    label: 'MCH_A02 · bearing vibration',
+    baseline: 'baseline 2–5 mm/s',
+  },
+  activity: {
+    signal: 'worker_count',
+    value: 24,
+    unit: 'persons',
+    label: 'ZONE_A · refit crew density',
+    baseline: 'baseline 4–20 persons',
+  },
+  environmental: {
+    signal: 'ambient_temperature',
+    value: 41.5,
+    unit: '°C',
+    label: 'ZONE_A · ambient temperature',
+    baseline: 'baseline 24–34 °C',
+  },
+};
+const ZERO_SEVERITY = { equipment: 0, activity: 0, environmental: 0 };
+const DEMO_SEVERITY = { equipment: 0.96, activity: 0.9, environmental: 0.88 };
+const LAB_CLOCK = ['09:04:12', '09:04:52', '09:05:58'];
+const NAV_SECTIONS = [
+  { id: 'approach', label: 'Approach' },
+  { id: 'capabilities', label: 'Capabilities' },
+  { id: 'categories', label: 'Dimensions' },
+  { id: 'lab', label: 'Correlation Lab' },
+  { id: 'live', label: 'Live state' },
+];
+const MARQUEE_ITEMS = [
+  'EQUIPMENT',
+  'ACTIVITY',
+  'ENVIRONMENT',
+  'CO-OCCURRENCE',
+  'EXPLAINABLE RISK',
+  'SUPERVISOR IN CONTROL',
+];
+
 const CAPABILITIES = [
   { key: 'all', label: 'All' },
   { key: 'uiux', label: 'UI · UX' },
@@ -99,7 +143,39 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
   const [activeTab, setActiveTab] = useState('all');
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [scrollY, setScrollY] = useState(0);
+  const [booted, setBooted] = useState(false);
+  const [activeNav, setActiveNav] = useState('approach');
+  const [labSeverity, setLabSeverity] = useState(ZERO_SEVERITY);
+  const [labStep, setLabStep] = useState(-1);
+  const [labPlaying, setLabPlaying] = useState(false);
+  const [labCase, setLabCase] = useState('sample');
+  const [spot, setSpot] = useState({ x: 50, y: 50 });
   const audioRef = useRef(null);
+
+  const labScore = useMemo(() => {
+    const parts = CATEGORY_ORDER.reduce(
+      (sum, category) => sum + (labSeverity[category] || 0) * CATEGORY_WEIGHTS[category],
+      0
+    );
+    const activeCount = CATEGORY_ORDER.filter((category) => (labSeverity[category] || 0) > 0).length;
+    const bonus = activeCount >= 2 ? COMPOUND_BONUS : 0;
+    return {
+      parts,
+      bonus,
+      total: Math.max(0, Math.min(100, Math.round(parts + bonus))),
+      activeCount,
+    };
+  }, [labSeverity]);
+
+  const labLevel =
+    labScore.total >= 75 ? 'critical' : labScore.total >= 60 ? 'high' : labScore.total >= 40 ? 'medium' : 'low';
+
+  const labVerdict =
+    labScore.activeCount >= 2
+      ? { kind: 'compound', title: 'Compound risk detected', body: 'Two or more dimensions co-occur in one zone inside the correlation window.' }
+      : labScore.activeCount === 1
+        ? { kind: 'isolated', title: 'Isolated signal — not compound', body: 'One dimension alone does not meet the compound threshold. Keep monitoring.' }
+        : { kind: 'clear', title: 'All quiet', body: 'No dimensions firing. This is the baseline state of a healthy facility.' };
 
   const activeCategories = useMemo(
     () => Array.from(getActiveCategories(state)),
@@ -116,6 +192,105 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     if (reduce) setMotion(false);
   }, []);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBooted(true), 1150);
+    return () => clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!labPlaying) return undefined;
+    const order = ['equipment', 'activity', 'environmental'];
+    const timer = setInterval(() => {
+      setLabStep((current) => {
+        const next = current + 1;
+        if (next >= order.length) {
+          setLabPlaying(false);
+          return current;
+        }
+        const category = order[next];
+        setLabSeverity((previous) => ({ ...previous, [category]: DEMO_SEVERITY[category] }));
+        return next;
+      });
+    }, 320);
+    return () => clearInterval(timer);
+  }, [labPlaying]);
+
+  useEffect(() => {
+    if (!motion) return undefined;
+    const sections = NAV_SECTIONS.map((item) => document.getElementById(item.id)).filter(Boolean);
+    if (sections.length === 0) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+        if (visible?.target?.id) setActiveNav(visible.target.id);
+      },
+      { rootMargin: '-35% 0px -55% 0px', threshold: [0.05, 0.25, 0.5] }
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, [motion]);
+
+  useEffect(() => {
+    if (!motion || typeof window === 'undefined') return undefined;
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches === false) return undefined;
+    document.documentElement.classList.add('nx-cursor-on');
+    const dot = document.getElementById('nx-cursor');
+    const move = (event) => {
+      if (dot) dot.style.transform = 'translate3d(' + event.clientX + 'px,' + event.clientY + 'px,0)';
+    };
+    const grow = (event) => {
+      if (event.target?.closest?.('button, a, [data-cursor]')) dot?.classList.add('is-grow');
+    };
+    const shrink = (event) => {
+      if (event.target?.closest?.('button, a, [data-cursor]')) dot?.classList.remove('is-grow');
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerover', grow);
+    document.addEventListener('pointerout', shrink);
+    return () => {
+      document.documentElement.classList.remove('nx-cursor-on');
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerover', grow);
+      document.removeEventListener('pointerout', shrink);
+    };
+  }, [motion]);
+
+  const toggleLabCategory = (category) => {
+    setLabCase('manual');
+    setLabPlaying(false);
+    setLabStep(-1);
+    setLabSeverity((previous) => ({
+      ...previous,
+      [category]: (previous[category] || 0) > 0 ? 0 : DEMO_SEVERITY[category],
+    }));
+  };
+
+  const runLabScenario = (kind) => {
+    setLabPlaying(false);
+    setLabStep(-1);
+    if (kind === 'compound') {
+      setLabSeverity({ ...DEMO_SEVERITY });
+      setLabCase('compound');
+      return;
+    }
+    if (kind === 'isolated') {
+      setLabSeverity({ equipment: DEMO_SEVERITY.equipment, activity: 0, environmental: 0 });
+      setLabCase('isolated');
+      return;
+    }
+    setLabSeverity(ZERO_SEVERITY);
+    setLabCase('clear');
+  };
+
+  const playLab = () => {
+    setLabSeverity(ZERO_SEVERITY);
+    setLabStep(-1);
+    setLabCase('compound');
+    setLabPlaying((value) => !value);
+  };
 
   useEffect(() => {
     if (!sound) return undefined;
@@ -169,6 +344,14 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
     });
   };
 
+  const handleSpotlight = (event) => {
+    const card = event.target?.closest?.('.nx-spot, .nx-module');
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--mx', ((event.clientX - rect.left) / rect.width) * 100 + '%');
+    card.style.setProperty('--my', ((event.clientY - rect.top) / rect.height) * 100 + '%');
+  };
+
   const visibleModules =
     activeTab === 'all' ? MODULES : MODULES.filter((module) => module.key === activeTab);
   const heroParallax = motion ? Math.min(scrollY, 700) * 0.12 : 0;
@@ -179,13 +362,29 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
     : [];
 
   return (
-    <div className={`landing nx-landing ${motion ? 'motion-on' : ''}`}>
+    <div
+      className={`landing nx-landing ${motion ? 'motion-on' : ''} ${booted ? 'is-booted' : ''}`}
+      onPointerMove={handleSpotlight}
+    >
+      {!booted && (
+        <div className="nx-preloader" aria-hidden="true">
+          <div className="nx-preloader-inner">
+            <span className="nx-preloader-mono">NEXUS / COMPOUND RISK INTELLIGENCE</span>
+            <span className="nx-preloader-word">NEXUS</span>
+            <span className="nx-preloader-bar"><i /></span>
+          </div>
+        </div>
+      )}
       <div className="landing-grain" />
       <div className="nx-aurora" aria-hidden="true">
         <i />
         <i />
         <i />
       </div>
+      <div className="nx-scroll-progress" aria-hidden="true">
+        <i style={{ transform: `scaleX(${Math.min(1, scrollY / 2400)})` }} />
+      </div>
+      <div className="nx-cursor" id="nx-cursor" aria-hidden="true" />
 
       <header className="nx-nav">
         <div className="nx-brand">
@@ -198,10 +397,11 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
           <small>COMPOUND RISK INTELLIGENCE</small>
         </div>
         <nav className="nx-nav-links" aria-label="Landing sections">
-          <a href="#approach">Approach</a>
-          <a href="#capabilities">Capabilities</a>
-          <a href="#categories">Signal dimensions</a>
-          <a href="#live">Live state</a>
+          {NAV_SECTIONS.map((item) => (
+            <a key={item.id} href={`#${item.id}`} className={activeNav === item.id ? 'is-active' : ''}>
+              {item.label}
+            </a>
+          ))}
         </nav>
         <div className="nx-nav-actions">
           <button
@@ -234,6 +434,8 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
           onMouseMove={handleHeroPointer}
           onMouseLeave={() => setPointer({ x: 0, y: 0 })}
         >
+          <span className="nx-hero-ghost" aria-hidden="true">N</span>
+          <span className="nx-hero-side-label" aria-hidden="true">SIGNAL INTELLIGENCE — 2026</span>
           <div
             className="nx-hero-copy"
             style={{
@@ -247,9 +449,8 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
               {isLive ? 'LIVE MONITORING · SYNTHETIC EVENTS' : 'MONITORING WORKSPACE · READY'}
             </div>
             <h1>
-              Risk rarely
-              <br />
-              arrives <em>alone.</em>
+              <span className="nx-hero-line">Risk rarely</span>
+              <span className="nx-hero-line">arrives <em>alone.</em></span>
             </h1>
             <p>
               Isolated signals tell part of the story. NEXUS connects equipment, activity and
@@ -296,11 +497,12 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
                 }
                 variant="hero"
                 motion={motion}
+                mode={labScore.activeCount >= 2 ? 'converge' : 'orbit'}
                 className="nx-hero-scene"
               />
               <div className="nx-scene-caption">
                 <span>
-                  <i /> {selectedMeta ? `${selectedMeta.label} selected` : 'Drag to orbit · scroll to zoom'}
+                  <i /> {selectedMeta ? `${selectedMeta.label} selected` : labScore.activeCount >= 2 ? 'FIELD CONVERGING · THREE DIMENSIONS ACTIVE' : 'Drag to orbit · scroll to zoom'}
                 </span>
                 <span>{riskScore}/100 peak risk</span>
               </div>
@@ -334,16 +536,11 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
           <div className="nx-marquee-track">
             {[0, 1].map((copy) => (
               <div key={copy} className="nx-marquee-group">
-                <span>EQUIPMENT</span>
-                <i />
-                <span>ACTIVITY</span>
-                <i />
-                <span>ENVIRONMENT</span>
-                <i />
-                <span>CO-OCCURRENCE</span>
-                <i />
-                <span>EXPLAINABLE RISK</span>
-                <i />
+                {MARQUEE_ITEMS.map((item) => (
+                  <span key={`${copy}-${item}`} className="nx-marquee-item">
+                    {item} <i />
+                  </span>
+                ))}
               </div>
             ))}
           </div>
@@ -362,7 +559,7 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
               NEXUS does not guess — it shows its evidence.
             </p>
           </Reveal>
-          <div className="nx-approach-steps">
+          <div className="nx-approach-steps nx-spot-grid">
             {[
               {
                 index: '01',
@@ -384,7 +581,7 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
               },
             ].map((step, index) => (
               <Reveal key={step.index} delay={index * 90}>
-                <article className="nx-step">
+                <article className="nx-step nx-spot">
                   <b>{step.index}</b>
                   <h3>{step.title}</h3>
                   <p>{step.body}</p>
@@ -643,9 +840,132 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
             </Reveal>
           </div>
         </section>
+        <section className="nx-lab" id="lab" data-cursor="true">
+          <Reveal className="nx-section-head">
+            <div>
+              <small>INTERACTIVE CORRELATION LAB</small>
+              <h2>
+                Three signals. <em>One verdict.</em>
+              </h2>
+            </div>
+            <p>
+              Toggle the three dimensions and watch the risk engine — weights 30 / 25 / 30, plus a
+              15-point compound bonus at two or more dimensions — decide in real time.
+            </p>
+          </Reveal>
+          <div className="nx-lab-grid">
+            <Reveal className="nx-lab-stage">
+              <div className="nx-lab-stage-head">
+                <span>SCENARIO / {labCase.toUpperCase()}</span>
+                <button type="button" className="nx-lab-play" onClick={playLab} aria-pressed={labPlaying}>
+                  <i className={labPlaying ? 'is-pause' : 'is-play'} />
+                  {labPlaying ? 'Pause sequence' : 'Play sequence'}
+                </button>
+              </div>
+              <div className="nx-lab-dial" data-level={labLevel}>
+                <svg viewBox="0 0 240 240" role="img" aria-label={`Risk gauge ${labScore.total} of 100`}>
+                  <circle cx="120" cy="120" r="104" className="nx-lab-dial-track" />
+                  <circle
+                    cx="120"
+                    cy="120"
+                    r="104"
+                    className="nx-lab-dial-value"
+                    pathLength="100"
+                    style={{ strokeDasharray: `${labScore.total} 100` }}
+                  />
+                  <circle cx="120" cy="120" r="84" className="nx-lab-dial-inner" />
+                </svg>
+                <div className="nx-lab-dial-readout">
+                  <small>RISK SCORE</small>
+                  <b>{String(labScore.total).padStart(2, '0')}</b>
+                  <span>{labLevel.toUpperCase()} / 100</span>
+                </div>
+              </div>
+              <div className="nx-lab-verdict" data-kind={labVerdict.kind}>
+                <i />
+                <div>
+                  <b>{labVerdict.title}</b>
+                  <span>{labVerdict.body}</span>
+                </div>
+              </div>
+              <div className="nx-lab-scenarios">
+                <button type="button" className={labCase === 'compound' ? 'is-active' : ''} onClick={() => runLabScenario('compound')}>
+                  All three firing
+                </button>
+                <button type="button" className={labCase === 'isolated' ? 'is-active' : ''} onClick={() => runLabScenario('isolated')}>
+                  Isolated only
+                </button>
+                <button type="button" className={labCase === 'clear' ? 'is-active' : ''} onClick={() => runLabScenario('clear')}>
+                  Reset to quiet
+                </button>
+              </div>
+            </Reveal>
+            <div className="nx-lab-controls">
+              {CATEGORY_ORDER.map((category, index) => {
+                const meta = CATEGORY_META[category];
+                const isOn = (labSeverity[category] || 0) > 0;
+                const sample = SAMPLE_EVENTS[category];
+                return (
+                  <Reveal key={category} delay={index * 70}>
+                    <button
+                      type="button"
+                      className={`nx-lab-toggle ${isOn ? 'is-on' : ''}`}
+                      style={{ '--cat-color': meta.color }}
+                      onClick={() => toggleLabCategory(category)}
+                      aria-pressed={isOn}
+                    >
+                      <span className="nx-lab-toggle-head">
+                        <i />
+                        <span>
+                          <small>WEIGHT {CATEGORY_WEIGHTS[category]} · {meta.label.toUpperCase()}</small>
+                          <b>{isOn ? sample.label : 'No signal in window'}</b>
+                        </span>
+                        <em>{isOn ? '+' + Math.round(labSeverity[category] * CATEGORY_WEIGHTS[category]) : '0'}</em>
+                      </span>
+                      <span className="nx-lab-toggle-body">
+                        <span>
+                          {isOn ? `${sample.value} ${sample.unit}` : '—'} · {sample.baseline}
+                        </span>
+                        <strong>{isOn ? 'FIRING' : 'QUIET'}</strong>
+                      </span>
+                      <span className="nx-lab-meter"><i style={{ width: `${isOn ? Math.round(labSeverity[category] * 100) : 0}%` }} /></span>
+                    </button>
+                  </Reveal>
+                );
+              })}
+              <Reveal className="nx-lab-formula" delay={220}>
+                <span>
+                  {labScore.parts.toFixed(0)} <small>weighted</small>
+                </span>
+                <b>+</b>
+                <span className={labScore.bonus ? 'is-hot' : ''}>
+                  {labScore.bonus} <small>compound bonus</small>
+                </span>
+                <b>=</b>
+                <span className="is-total">
+                  {labScore.total} <small>of 100</small>
+                </span>
+              </Reveal>
+            </div>
+          </div>
+        </section>
       </main>
 
-      <footer className="nx-footer">
+      <footer className="nx-footer" data-cursor="true">
+        <div className="nx-footer-cta">
+          <small>READY TO SEE EVERYTHING IN ONE PLACE?</small>
+          <h2>
+            Stop reacting. <em>Start seeing.</em>
+          </h2>
+          <div className="nx-footer-actions">
+            <button type="button" className="nx-button nx-button-primary" onClick={onEnter}>
+              Enter the platform <span>↗</span>
+            </button>
+            <button type="button" className="nx-button nx-button-ghost" onClick={onDemo}>
+              <i className="nx-play" /> Take the 4-chapter tour
+            </button>
+          </div>
+        </div>
         <div className="nx-footer-brand">
           <span className="brand-mark">
             <i />
@@ -653,9 +973,13 @@ export default function LandingView({ onEnter, onDemo, state = null }) {
             <i />
           </span>
           <b>NEXUS</b>
+          <span>COMPOUND RISK INTELLIGENCE</span>
         </div>
-        <span>COMPOUND RISK INTELLIGENCE · SIMULATED DATA</span>
-        <span>BUILT FOR CLARITY, NOT NOISE.</span>
+        <div className="nx-footer-meta">
+          <span>SIMULATED DATA · SYNTHETIC EVENTS</span>
+          <span>BUILT FOR CLARITY, NOT NOISE.</span>
+          <span>© 2026</span>
+        </div>
       </footer>
     </div>
   );

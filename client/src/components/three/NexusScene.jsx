@@ -100,15 +100,17 @@ export default function NexusScene({
   onSelectCategory = null,
   variant = 'hero',
   motion = true,
+  mode = 'orbit',
   className = '',
 }) {
   const mountRef = useRef(null);
-  const stateRef = useRef({ activeCategories, categoryCounts, riskScore, selectedCategory });
+  const labelRefs = useRef({});
+  const stateRef = useRef({ activeCategories, categoryCounts, riskScore, selectedCategory, motion, mode });
   const onSelectRef = useRef(onSelectCategory);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
 
-  stateRef.current = { activeCategories, categoryCounts, riskScore, selectedCategory, motion };
+  stateRef.current = { activeCategories, categoryCounts, riskScore, selectedCategory, motion, mode };
   onSelectRef.current = onSelectCategory;
 
   useEffect(() => {
@@ -332,8 +334,29 @@ export default function NexusScene({
       categoryObjects[category] = { group, mesh, shell, material, pedestal, baseY: group.position.y, angle };
     });
 
-    const particles = createParticles(520);
+    const particles = createParticles(mode === 'converge' ? 900 : 520);
     scene.add(particles);
+
+    const flowGeometry = new THREE.BufferGeometry();
+    const flowCount = 150;
+    const flowPositions = new Float32Array(flowCount * 3);
+    flowGeometry.setAttribute('position', new THREE.BufferAttribute(flowPositions, 3));
+    const flowLines = new THREE.LineSegments(
+      flowGeometry,
+      new THREE.LineBasicMaterial({ color: '#ff7a45', transparent: true, opacity: 0.42, depthWrite: false })
+    );
+    flowLines.visible = false;
+    root.add(flowLines);
+    const flowSeeds = Array.from({ length: flowCount }, () => ({
+      phase: Math.random(),
+      angle: Math.random() * Math.PI * 2,
+      radius: 1.3 + Math.random() * 1.6,
+      height: (Math.random() - 0.5) * 2.2,
+    }));
+    const flowStart = new THREE.Vector3();
+    const flowMid = new THREE.Vector3();
+
+    const labelPos = new THREE.Vector3();
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -412,6 +435,12 @@ export default function NexusScene({
       const selected = latest.selectedCategory;
       const score = Math.max(0, Math.min(100, Number(latest.riskScore) || 0));
       const riskIntensity = score / 100;
+      const converge = latest.mode === 'converge';
+      const convergeAmt = root.userData.convergeAmt = THREE.MathUtils.lerp(
+        root.userData.convergeAmt ?? 0,
+        converge ? 1 : 0,
+        0.055
+      );
 
       cameraState.theta += (cameraState.targetTheta - cameraState.theta) * 0.08;
       cameraState.phi += (cameraState.targetPhi - cameraState.phi) * 0.08;
@@ -427,6 +456,10 @@ export default function NexusScene({
       camera.lookAt(cameraTarget);
 
       root.rotation.y += delta * (0.06 + riskIntensity * 0.05) * motionScale;
+      root.rotation.x += ((convergeAmt * 0.2) - root.rotation.x) * 0.06;
+      root.rotation.z += ((convergeAmt * -0.12) - root.rotation.z) * 0.06;
+      const rootScale = 1 - convergeAmt * 0.3;
+      root.scale.setScalar(rootScale);
       halo.rotation.z += delta * 0.09 * motionScale;
       haloTwo.rotation.z -= delta * 0.06 * motionScale;
       core.rotation.x += delta * 0.22 * motionScale;
@@ -461,6 +494,8 @@ export default function NexusScene({
         const targetOpacity = isActive || isSelected ? 1 : 0.52 + activity * 0.25;
 
         entry.group.position.y = entry.baseY + floatY;
+        entry.group.position.x = Math.cos(entry.angle) * categoryRadius * (1 - convergeAmt);
+        entry.group.position.z = Math.sin(entry.angle) * categoryRadius * (1 - convergeAmt) * 0.4 + convergeAmt * 0.7;
         entry.group.rotation.y += delta * (0.22 + activity * 0.4) * motionScale;
         entry.mesh.rotation.x += delta * 0.18 * motionScale;
         entry.mesh.rotation.z += delta * 0.1 * motionScale;
@@ -472,7 +507,48 @@ export default function NexusScene({
         entry.pedestal.material.opacity += ((isSelected ? 0.95 : isActive ? 0.65 : 0.25) - entry.pedestal.material.opacity) * 0.08;
       });
 
-      rimLight.intensity = 1.8 + riskIntensity * 0.9 + Math.sin(elapsed * 1.6) * 0.14 * motionScale;
+      rimLight.intensity = 1.8 + riskIntensity * 0.9 + convergeAmt * 1.1 + Math.sin(elapsed * 1.6) * 0.14 * motionScale;
+
+      flowLines.visible = convergeAmt > 0.02;
+      if (flowLines.visible) {
+        flowLines.material.opacity = convergeAmt * 0.5;
+        const pos = flowGeometry.attributes.position.array;
+        for (let index = 0; index < flowCount; index += 1) {
+          const seed = flowSeeds[index];
+          const travel = ((seed.phase + elapsed * 0.16 * motionScale) % 1);
+          const startAngle = seed.angle + travel * 2.4;
+          const startRadius = seed.radius * (1 - travel * 0.55);
+          flowStart.set(
+            Math.cos(startAngle) * startRadius,
+            Math.sin(travel * Math.PI) * 0.8 + seed.height * (1 - travel * 0.7),
+            Math.sin(startAngle) * startRadius
+          );
+          flowMid.copy(flowStart).lerp(cameraTarget, 0.16 + travel * 0.05);
+          pos[index * 6] = flowStart.x;
+          pos[index * 6 + 1] = flowStart.y;
+          pos[index * 6 + 2] = flowStart.z;
+          pos[index * 6 + 3] = flowMid.x;
+          pos[index * 6 + 4] = flowMid.y;
+          pos[index * 6 + 5] = flowMid.z;
+        }
+        flowGeometry.attributes.position.needsUpdate = true;
+      }
+
+      if (variant === 'hero') {
+        CATEGORY_ORDER.forEach((category) => {
+          const node = labelRefs.current[category];
+          const entry = categoryObjects[category];
+          if (!node) return;
+          labelPos.setFromMatrixPosition(entry.mesh.matrixWorld);
+          labelPos.project(camera);
+          const x = (labelPos.x * 0.5 + 0.5) * 100;
+          const y = (-labelPos.y * 0.5 + 0.5) * 100;
+          node.style.left = x.toFixed(2) + '%';
+          node.style.top = y.toFixed(2) + '%';
+          node.style.transform = 'translate3d(-50%,-130%,0)';
+          node.style.opacity = labelPos.z < 1 ? '1' : '0';
+        });
+      }
       renderer.render(scene, camera);
     };
 
@@ -498,6 +574,8 @@ export default function NexusScene({
       renderer.domElement.removeEventListener('wheel', handleWheel);
       disposeObject(root);
       disposeObject(particles);
+      flowGeometry.dispose();
+      flowLines.material.dispose();
       envMap.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === mount) mount.removeChild(renderer.domElement);
@@ -506,6 +584,28 @@ export default function NexusScene({
 
   return (
     <div className={`nexus-scene ${ready ? 'is-ready' : ''} ${failed ? 'is-fallback' : ''} ${className}`} ref={mountRef}>
+      {!failed && variant === 'hero' && (
+        <div className="nx-scene-labels" aria-hidden="true">
+          {CATEGORY_ORDER.map((category) => {
+            const meta = CATEGORY_META[category];
+            const isActive = activeCategories.includes(category);
+            const isSelected = selectedCategory === category;
+            const count = categoryCounts[category] || 0;
+            return (
+              <span
+                key={category}
+                ref={(node) => { labelRefs.current[category] = node; }}
+                className={`nx-scene-label ${isActive || isSelected ? 'is-hot' : ''}`}
+                style={{ '--cat-color': meta.color }}
+              >
+                <i />
+                <b>{meta.label}</b>
+                <em>{String(count).padStart(2, '0')}</em>
+              </span>
+            );
+          })}
+        </div>
+      )}
       {failed && (
         <div className="nexus-scene-fallback" role="img" aria-label="NEXUS compound risk visualisation">
           <span>EQUIPMENT</span>
